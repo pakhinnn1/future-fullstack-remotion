@@ -1,6 +1,6 @@
 # 001 — Fix self-intersecting Css3Badge SVG path
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: uninitialized (no `.git` directory when written)
 - **Severity**: HIGH
 - **Category**: Bugs & correctness

@@ -10,7 +10,7 @@ These plans come from the read-only `improve-react` audit run on 2026-12-10 cove
 
 | Order | Plan | Audit row | Severity | Category | Target file | Depends on | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [001-fix-css3-badge-svg-path.md](./001-fix-css3-badge-svg-path.md) | 1 | HIGH | Bugs & correctness | `src/lessons/intro-to-js/svgPrimitives.tsx` | None | TODO |
+| 1 | [001-fix-css3-badge-svg-path.md](./001-fix-css3-badge-svg-path.md) | 1 | HIGH | Bugs & correctness | `src/lessons/intro-to-js/svgPrimitives.tsx` | None | DONE |
 | 2 | [002-remove-root-frame-subscription-css-specificity.md](./002-remove-root-frame-subscription-css-specificity.md) | 3 | MEDIUM | Performance | `src/lessons/css-specificity/index.tsx` | None | TODO |
 | 3 | [003-fix-summary-scene-copy-and-table-width.md](./003-fix-summary-scene-copy-and-table-width.md) | 4 | MEDIUM | Bugs & correctness | `src/lessons/css-specificity/scenes/CalculationScenes.tsx` | None | TODO |
 | 4 | [004-fix-fullstack-cycle-frame-boundary-and-clamping.md](./004-fix-fullstack-cycle-frame-boundary-and-clamping.md) | 5 | MEDIUM | Bugs & correctness | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | None | TODO |

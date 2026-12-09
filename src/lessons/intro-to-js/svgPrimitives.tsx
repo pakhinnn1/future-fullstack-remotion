@@ -219,7 +219,7 @@ export function Css3Badge({ x, y, scale = 1 }: BadgeProps) {
         strokeLinejoin="round"
       />
       <path
-        d="M-16,-20 L17,-20 L15,-8 L-2,-8 L-2,1 L14,1 L11,22 L0,26 L-12,22 L-13,13 L-3,13 L-2,16 L4,16 L5,10 L-13,10 L-14,1 L4,1 L5,-8 L-15,-8 Z"
+        d="M-16,-21 L17,-21 L12,22 L0,26 L-12,22 L-13,12 L-5,12 L-4.5,16 L0,17.5 L4.5,16 L5.5,3 L-14,3 L-15,-5 L6.5,-5 L7.5,-13 L-15,-13 Z"
         fill="#FFFFFF"
         stroke="#1E75CC"
         strokeWidth={3.2}
