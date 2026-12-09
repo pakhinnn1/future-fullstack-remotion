@@ -1,4 +1,4 @@
-import { Sequence, useCurrentFrame } from "remotion";
+import { Sequence } from "remotion";
 import { ZEN_COLORS } from "../../zen/tokens";
 import { ZenStage } from "../../zen/ZenStage";
 import { CSS_SPECIFICITY_TIMELINE, type CssSceneSpec } from "./data";
@@ -47,18 +47,8 @@ function renderScene(scene: CssSceneSpec) {
 export const CSS_SPECIFICITY_TOTAL_FRAMES = CSS_SPECIFICITY_TIMELINE.totalFrames;
 
 export function CssSpecificityComposition() {
-  const frame = useCurrentFrame();
-  const activeEntry = CSS_SPECIFICITY_TIMELINE.entries.find(
-    (entry) => frame >= entry.startFrame && frame < entry.startFrame + entry.durationFrames,
-  );
-  const hideBrand = activeEntry?.scene.hideBrandHeader ?? false;
-
   return (
-    <ZenStage
-      stageBg={ZEN_COLORS.whiteboard}
-      showHtmlBrandHeader={!hideBrand}
-      svgDefs={<MarkerWobbleFilter />}
-    >
+    <ZenStage stageBg={ZEN_COLORS.whiteboard} showHtmlBrandHeader svgDefs={<MarkerWobbleFilter />}>
       {CSS_SPECIFICITY_TIMELINE.entries.map((entry) => (
         <Sequence
           key={entry.scene.id}
