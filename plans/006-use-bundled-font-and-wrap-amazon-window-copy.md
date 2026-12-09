@@ -1,6 +1,6 @@
 # 006 — Use bundled font and wrap Amazon mockup copy in GraphicalAmazonWindow
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: uninitialized (no `.git` directory when written)
 - **Severity**: LOW
 - **Category**: Bugs & correctness
