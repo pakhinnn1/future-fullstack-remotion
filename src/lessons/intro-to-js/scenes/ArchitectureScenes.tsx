@@ -1086,9 +1086,9 @@ const SpaBasketItems = memo(function SpaBasketItems({
             fontFamily={ZEN_FONTS.ui}
             fontSize={13}
             fontWeight={600}
-            fill="#9CA3AF"
+            fill="#4B5563"
           >
-            Click &quot;Add to Basket&quot; on the right to mount a new Product Component →
+            Next step: &quot;Add to Basket&quot; mounts a new Product Component →
           </text>
         </g>
       )}

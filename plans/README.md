@@ -16,7 +16,7 @@ These plans come from the read-only `improve-react` audit run on 2026-12-10 cove
 | 4 | [004-fix-fullstack-cycle-frame-boundary-and-clamping.md](./004-fix-fullstack-cycle-frame-boundary-and-clamping.md) | 5 | MEDIUM | Bugs & correctness | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | None | DONE |
 | 5 | [005-isolate-intro-scene-frame-subscriptions.md](./005-isolate-intro-scene-frame-subscriptions.md) | 11 | LOW | Performance | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | `004` | DONE |
 | 6 | [006-use-bundled-font-and-wrap-amazon-window-copy.md](./006-use-bundled-font-and-wrap-amazon-window-copy.md) | 12 | LOW | Bugs & correctness | `src/lessons/intro-to-js/scenes/OverviewScenes.tsx` | None | DONE |
-| 7 | [007-fix-spa-placeholder-contrast-and-copy.md](./007-fix-spa-placeholder-contrast-and-copy.md) | 13 | LOW | Accessibility | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | `004`, `005` | TODO |
+| 7 | [007-fix-spa-placeholder-contrast-and-copy.md](./007-fix-spa-placeholder-contrast-and-copy.md) | 13 | LOW | Accessibility | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | `004`, `005` | DONE |
 
 ## Parallel execution rules
 
