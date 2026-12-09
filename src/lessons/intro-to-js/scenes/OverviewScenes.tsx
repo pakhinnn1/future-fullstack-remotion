@@ -692,7 +692,7 @@ function GraphicalAmazonWindow() {
         x={532}
         y={305}
         textAnchor="middle"
-        fontFamily="Georgia, serif"
+        fontFamily={ZEN_FONTS.ui}
         fontSize={72}
         fontWeight={700}
         fill="#8DC8E8"
@@ -715,7 +715,7 @@ function GraphicalAmazonWindow() {
         x={820}
         y={264}
         textAnchor="middle"
-        fontFamily="Georgia, serif"
+        fontFamily={ZEN_FONTS.ui}
         fontSize={27}
         fontWeight={700}
         fill="#111111"
@@ -726,7 +726,7 @@ function GraphicalAmazonWindow() {
         x={820}
         y={298}
         textAnchor="middle"
-        fontFamily="Georgia, serif"
+        fontFamily={ZEN_FONTS.ui}
         fontSize={27}
         fontWeight={700}
         fill="#111111"
@@ -737,7 +737,7 @@ function GraphicalAmazonWindow() {
         x={820}
         y={346}
         textAnchor="middle"
-        fontFamily="Georgia, serif"
+        fontFamily={ZEN_FONTS.ui}
         fontStyle="italic"
         fontSize={18}
         fill="#1D4ED8"
@@ -749,7 +749,7 @@ function GraphicalAmazonWindow() {
         x={820}
         y={370}
         textAnchor="middle"
-        fontFamily="Georgia, serif"
+        fontFamily={ZEN_FONTS.ui}
         fontStyle="italic"
         fontSize={18}
         fill="#1D4ED8"
@@ -758,14 +758,16 @@ function GraphicalAmazonWindow() {
         consistently low prices.
       </text>
 
-      <text x={455} y={418} fontFamily="Georgia, serif" fontSize={14} fill="#222222">
-        (If you explore just one thing, make it our personal notification service. We think
-        it&apos;s very cool!)
+      <text x={455} y={412} fontFamily={ZEN_FONTS.ui} fontSize={13.5} fill="#222222">
+        (If you explore just one thing, make it our personal notification service.
+      </text>
+      <text x={455} y={430} fontFamily={ZEN_FONTS.ui} fontSize={13.5} fill="#222222">
+        We think it&apos;s very cool!)
       </text>
       <text
         x={455}
         y={458}
-        fontFamily="Georgia, serif"
+        fontFamily={ZEN_FONTS.ui}
         fontSize={17}
         fontWeight={700}
         fill="#1D4ED8"
@@ -773,16 +775,16 @@ function GraphicalAmazonWindow() {
       >
         SPOTLIGHT! -- AUGUST 16TH
       </text>
-      <text x={478} y={484} fontFamily="Georgia, serif" fontSize={14} fill="#222222">
+      <text x={478} y={484} fontFamily={ZEN_FONTS.ui} fontSize={13.5} fill="#222222">
         These are the books we love, offered at Amazon.com low prices.
       </text>
-      <text x={478} y={505} fontFamily="Georgia, serif" fontSize={14} fill="#222222">
+      <text x={478} y={505} fontFamily={ZEN_FONTS.ui} fontSize={13.5} fill="#222222">
         The spotlight moves EVERY day so please come often.
       </text>
       <text
         x={455}
         y={544}
-        fontFamily="Georgia, serif"
+        fontFamily={ZEN_FONTS.ui}
         fontSize={17}
         fontWeight={700}
         fill="#1D4ED8"

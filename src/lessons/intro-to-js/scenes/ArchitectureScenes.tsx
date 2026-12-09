@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Sequence, interpolate, useCurrentFrame } from "remotion";
 import { EASE_OUT, progressAt } from "../../../zen/motion";
 import { ZEN_FONTS } from "../../../zen/tokens";
@@ -26,8 +27,14 @@ const FULLSTACK_CYCLE_FRAMES = 71;
 const PACKET_LEAD_FRAMES = 4;
 const PACKET_LEG_FRAMES = 12;
 const PACKET_LEG_STRIDE = 14;
-const PACKET_FEEDBACK_START = PACKET_LEAD_FRAMES + PACKET_LEGS.length * PACKET_LEG_STRIDE - 2;
+const PACKET_FEEDBACK_START =
+  PACKET_LEAD_FRAMES + (PACKET_LEGS.length - 1) * PACKET_LEG_STRIDE + PACKET_LEG_FRAMES + 1;
 const PACKET_FEEDBACK_FRAMES = FULLSTACK_CYCLE_FRAMES - PACKET_FEEDBACK_START;
+
+const CLAMP = {
+  extrapolateLeft: "clamp",
+  extrapolateRight: "clamp",
+} as const;
 
 const SPA_QTY_BUMP_FRAME = 105;
 const SPA_CLIPS_ADDED_FRAME = 170;
@@ -113,17 +120,17 @@ function computePacketCycleState(cycleFrame: number, reloadType: ReloadType): Pa
     case "full": {
       const opacity =
         feedbackProgress < 0.2
-          ? interpolate(feedbackProgress, [0, 0.2], [0, 0.85])
-          : interpolate(feedbackProgress, [0.2, 1], [0.85, 0]);
+          ? interpolate(feedbackProgress, [0, 0.2], [0, 0.85], CLAMP)
+          : interpolate(feedbackProgress, [0.2, 1], [0.85, 0], CLAMP);
       return { kind: "fullFlash", opacity };
     }
     case "partial":
     case "component": {
       const opacity =
         feedbackProgress < 0.18
-          ? interpolate(feedbackProgress, [0, 0.18], [0, 1])
+          ? interpolate(feedbackProgress, [0, 0.18], [0, 1], CLAMP)
           : feedbackProgress > 0.8
-            ? interpolate(feedbackProgress, [0.8, 1], [1, 0])
+            ? interpolate(feedbackProgress, [0.8, 1], [1, 0], CLAMP)
             : 1;
       return {
         kind: "partialOutline",
@@ -138,17 +145,174 @@ function computePacketCycleState(cycleFrame: number, reloadType: ReloadType): Pa
   }
 }
 
-interface FullstackFrontendColumnProps {
-  readonly eraOpacity: number;
-  readonly frontStack: readonly string[];
-  readonly packetState: PacketCycleState;
+type FullstackArrowSlot = "req1" | "req2" | "res2" | "res1";
+
+function getFullstackEraFrameState(frame: number) {
+  const { era, startFrame } = getEraWindowAtFrame(frame);
+  const eraLocalFrame = frame - startFrame;
+  const eraOpacity = progressAt(eraLocalFrame, 0, 8, EASE_OUT);
+  return {
+    era,
+    eraLocalFrame,
+    isFirstEra: startFrame === 0,
+    eraOpacity,
+  };
 }
 
-function FullstackFrontendColumn({
-  eraOpacity,
-  frontStack,
-  packetState,
-}: FullstackFrontendColumnProps) {
+function FullstackEraTitle() {
+  const frame = useCurrentFrame();
+  const { era, eraOpacity } = getFullstackEraFrameState(frame);
+  const eraOffsetY = interpolate(eraOpacity, [0, 1], [8, 0]);
+  return (
+    <g opacity={eraOpacity} transform={`translate(0, ${eraOffsetY.toFixed(2)})`}>
+      <text x={640} y={92} textAnchor="middle" className="hand-title" fontSize={52}>
+        {era.title}
+      </text>
+    </g>
+  );
+}
+
+function FullstackBrowserPacketOverlay() {
+  const frame = useCurrentFrame();
+  const { era, eraLocalFrame } = getFullstackEraFrameState(frame);
+  const packetState = computePacketCycleState(eraLocalFrame, era.reloadType);
+
+  if (packetState.kind === "fullFlash") {
+    return (
+      <rect
+        x={172}
+        y={270}
+        width={208}
+        height={192}
+        rx={6}
+        fill="#F89428"
+        opacity={packetState.opacity}
+      />
+    );
+  }
+  if (packetState.kind === "partialOutline") {
+    return (
+      <rect
+        x={278}
+        y={390}
+        width={90}
+        height={42}
+        rx={6}
+        fill="none"
+        stroke={packetState.stroke}
+        strokeWidth={4}
+        opacity={packetState.opacity}
+      />
+    );
+  }
+  return null;
+}
+
+interface FullstackStackLabelsProps {
+  readonly side: "front" | "back";
+}
+
+function FullstackStackLabels({ side }: FullstackStackLabelsProps) {
+  const frame = useCurrentFrame();
+  const { era, eraOpacity } = getFullstackEraFrameState(frame);
+  const labels = side === "front" ? era.frontStack : era.backStack;
+  const x = side === "front" ? 275 : 665;
+  return (
+    <g opacity={eraOpacity}>
+      {labels.map((label, index) => (
+        <text
+          key={label}
+          x={x}
+          y={498 + index * 24}
+          textAnchor="middle"
+          className="hand-label"
+          fill="#D47CF8"
+          fontSize={19}
+        >
+          {label}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+interface FullstackArrowLabelProps {
+  readonly slot: FullstackArrowSlot;
+  readonly labelX: number;
+  readonly labelY: number;
+  readonly lineHeight: number;
+  readonly firstEraDelaySec: number;
+}
+
+function FullstackArrowLabel({
+  slot,
+  labelX,
+  labelY,
+  lineHeight,
+  firstEraDelaySec,
+}: FullstackArrowLabelProps) {
+  const frame = useCurrentFrame();
+  const { era, isFirstEra, eraOpacity } = getFullstackEraFrameState(frame);
+  return (
+    <g opacity={eraOpacity}>
+      <MultiLineText
+        lines={era[slot]}
+        x={labelX}
+        y={labelY}
+        lineHeight={lineHeight}
+        className="hand-label"
+        fill="#F45454"
+        fontSize={16}
+        delaySec={isFirstEra ? firstEraDelaySec : undefined}
+      />
+    </g>
+  );
+}
+
+function FullstackTravelingPacket() {
+  const frame = useCurrentFrame();
+  const { era, eraLocalFrame } = getFullstackEraFrameState(frame);
+  const packetState = computePacketCycleState(eraLocalFrame, era.reloadType);
+  if (packetState.kind !== "traveling") {
+    return null;
+  }
+  return (
+    <circle
+      cx={packetState.cx}
+      cy={packetState.cy}
+      r={8}
+      fill={packetState.color}
+      filter="url(#packetGlow)"
+    />
+  );
+}
+
+function FullstackEraBanner() {
+  const frame = useCurrentFrame();
+  const { era, eraOpacity } = getFullstackEraFrameState(frame);
+  const eraOffsetY = interpolate(eraOpacity, [0, 1], [8, 0]);
+  return (
+    <g opacity={eraOpacity} transform={`translate(0, ${eraOffsetY.toFixed(2)})`}>
+      {era.subCallout ? (
+        <text
+          x={640}
+          y={575}
+          textAnchor="middle"
+          className="hand-label"
+          fill="#F45454"
+          fontSize={18}
+        >
+          {`↳ ${era.subCallout}`}
+        </text>
+      ) : null}
+      <text x={640} y={616} textAnchor="middle" className="hand-sub" fontSize={22}>
+        {era.banner}
+      </text>
+    </g>
+  );
+}
+
+function FullstackFrontendColumn() {
   return (
     <>
       <AnimRise delaySec={0.05}>
@@ -259,57 +423,15 @@ function FullstackFrontendColumn({
         <rect x={282} y={396} width={78} height={9} rx={4} fill="#8A63F2" />
         <rect x={282} y={414} width={52} height={9} rx={4} fill="#8A63F2" />
 
-        {packetState.kind === "fullFlash" ? (
-          <rect
-            x={172}
-            y={270}
-            width={208}
-            height={192}
-            rx={6}
-            fill="#F89428"
-            opacity={packetState.opacity}
-          />
-        ) : null}
-        {packetState.kind === "partialOutline" ? (
-          <rect
-            x={278}
-            y={390}
-            width={90}
-            height={42}
-            rx={6}
-            fill="none"
-            stroke={packetState.stroke}
-            strokeWidth={4}
-            opacity={packetState.opacity}
-          />
-        ) : null}
+        <FullstackBrowserPacketOverlay />
       </AnimPop>
 
-      <g opacity={eraOpacity}>
-        {frontStack.map((label, index) => (
-          <text
-            key={label}
-            x={275}
-            y={498 + index * 24}
-            textAnchor="middle"
-            className="hand-label"
-            fill="#D47CF8"
-            fontSize={19}
-          >
-            {label}
-          </text>
-        ))}
-      </g>
+      <FullstackStackLabels side="front" />
     </>
   );
 }
 
-interface FullstackBackendColumnProps {
-  readonly eraOpacity: number;
-  readonly backStack: readonly string[];
-}
-
-function FullstackBackendColumn({ eraOpacity, backStack }: FullstackBackendColumnProps) {
+function FullstackBackendColumn() {
   return (
     <>
       <AnimRise delaySec={0.12}>
@@ -384,21 +506,7 @@ function FullstackBackendColumn({ eraOpacity, backStack }: FullstackBackendColum
         })}
       </AnimPop>
 
-      <g opacity={eraOpacity}>
-        {backStack.map((label, index) => (
-          <text
-            key={label}
-            x={665}
-            y={498 + index * 24}
-            textAnchor="middle"
-            className="hand-label"
-            fill="#D47CF8"
-            fontSize={19}
-          >
-            {label}
-          </text>
-        ))}
-      </g>
+      <FullstackStackLabels side="back" />
     </>
   );
 }
@@ -493,12 +601,11 @@ function FullstackDatabaseColumn() {
 
 interface FullstackFlowArrowProps {
   readonly labelPosition: "above" | "below";
-  readonly lines: readonly string[];
+  readonly slot: FullstackArrowSlot;
   readonly labelX: number;
   readonly labelY: number;
   readonly lineHeight: number;
-  readonly eraOpacity: number;
-  readonly labelDelaySec?: number;
+  readonly firstEraDelaySec: number;
   readonly x1: number;
   readonly x2: number;
   readonly y: number;
@@ -509,12 +616,11 @@ interface FullstackFlowArrowProps {
 
 function FullstackFlowArrow({
   labelPosition,
-  lines,
+  slot,
   labelX,
   labelY,
   lineHeight,
-  eraOpacity,
-  labelDelaySec,
+  firstEraDelaySec,
   x1,
   x2,
   y,
@@ -523,18 +629,13 @@ function FullstackFlowArrow({
   headDelaySec,
 }: FullstackFlowArrowProps) {
   const label = (
-    <g opacity={eraOpacity}>
-      <MultiLineText
-        lines={lines}
-        x={labelX}
-        y={labelY}
-        lineHeight={lineHeight}
-        className="hand-label"
-        fill="#F45454"
-        fontSize={16}
-        delaySec={labelDelaySec}
-      />
-    </g>
+    <FullstackArrowLabel
+      slot={slot}
+      labelX={labelX}
+      labelY={labelY}
+      lineHeight={lineHeight}
+      firstEraDelaySec={firstEraDelaySec}
+    />
   );
 
   return (
@@ -569,23 +670,9 @@ function FullstackFlowArrow({
 }
 
 export function FullstackScene() {
-  const frame = useCurrentFrame();
-  const { era, startFrame } = getEraWindowAtFrame(frame);
-  const eraLocalFrame = frame - startFrame;
-  const isFirstEra = startFrame === 0;
-  const eraOpacity = progressAt(eraLocalFrame, 0, 8, EASE_OUT);
-  const eraOffsetY = interpolate(eraOpacity, [0, 1], [8, 0]);
-
-  const cycleFrame = frame % FULLSTACK_CYCLE_FRAMES;
-  const packetState = computePacketCycleState(cycleFrame, era.reloadType);
-
   return (
     <g>
-      <g opacity={eraOpacity} transform={`translate(0, ${eraOffsetY.toFixed(2)})`}>
-        <text x={640} y={92} textAnchor="middle" className="hand-title" fontSize={52}>
-          {era.title}
-        </text>
-      </g>
+      <FullstackEraTitle />
 
       <AnimPop delaySec={0.08} cx={118} cy={140}>
         <text
@@ -651,22 +738,17 @@ export function FullstackScene() {
         />
       </AnimFade>
 
-      <FullstackFrontendColumn
-        eraOpacity={eraOpacity}
-        frontStack={era.frontStack}
-        packetState={packetState}
-      />
-      <FullstackBackendColumn eraOpacity={eraOpacity} backStack={era.backStack} />
+      <FullstackFrontendColumn />
+      <FullstackBackendColumn />
       <FullstackDatabaseColumn />
 
       <FullstackFlowArrow
         labelPosition="above"
-        lines={era.req1}
+        slot="req1"
         labelX={478}
         labelY={306}
         lineHeight={20}
-        eraOpacity={eraOpacity}
-        labelDelaySec={isFirstEra ? 0.13 : undefined}
+        firstEraDelaySec={0.13}
         x1={414}
         x2={538}
         y={352}
@@ -676,12 +758,11 @@ export function FullstackScene() {
       />
       <FullstackFlowArrow
         labelPosition="above"
-        lines={era.req2}
+        slot="req2"
         labelX={848}
         labelY={306}
         lineHeight={20}
-        eraOpacity={eraOpacity}
-        labelDelaySec={isFirstEra ? 0.53 : undefined}
+        firstEraDelaySec={0.53}
         x1={784}
         x2={908}
         y={352}
@@ -691,12 +772,11 @@ export function FullstackScene() {
       />
       <FullstackFlowArrow
         labelPosition="below"
-        lines={era.res2}
+        slot="res2"
         labelX={848}
         labelY={424}
         lineHeight={19}
-        eraOpacity={eraOpacity}
-        labelDelaySec={isFirstEra ? 1.0 : undefined}
+        firstEraDelaySec={1.0}
         x1={908}
         x2={784}
         y={388}
@@ -706,12 +786,11 @@ export function FullstackScene() {
       />
       <FullstackFlowArrow
         labelPosition="below"
-        lines={era.res1}
+        slot="res1"
         labelX={478}
         labelY={424}
         lineHeight={19}
-        eraOpacity={eraOpacity}
-        labelDelaySec={isFirstEra ? 1.44 : undefined}
+        firstEraDelaySec={1.44}
         x1={538}
         x2={414}
         y={388}
@@ -720,33 +799,9 @@ export function FullstackScene() {
         headDelaySec={1.72}
       />
 
-      {packetState.kind === "traveling" ? (
-        <circle
-          cx={packetState.cx}
-          cy={packetState.cy}
-          r={8}
-          fill={packetState.color}
-          filter="url(#packetGlow)"
-        />
-      ) : null}
+      <FullstackTravelingPacket />
 
-      <g opacity={eraOpacity} transform={`translate(0, ${eraOffsetY.toFixed(2)})`}>
-        {era.subCallout ? (
-          <text
-            x={640}
-            y={575}
-            textAnchor="middle"
-            className="hand-label"
-            fill="#F45454"
-            fontSize={18}
-          >
-            {`↳ ${era.subCallout}`}
-          </text>
-        ) : null}
-        <text x={640} y={616} textAnchor="middle" className="hand-sub" fontSize={22}>
-          {era.banner}
-        </text>
-      </g>
+      <FullstackEraBanner />
     </g>
   );
 }
@@ -878,7 +933,12 @@ interface SpaBasketItemsProps {
   readonly hasClips: boolean;
 }
 
-function SpaBasketItems({ dummies, coffee, qty, hasClips }: SpaBasketItemsProps) {
+const SpaBasketItems = memo(function SpaBasketItems({
+  dummies,
+  coffee,
+  qty,
+  hasClips,
+}: SpaBasketItemsProps) {
   return (
     <>
       <rect
@@ -1026,15 +1086,15 @@ function SpaBasketItems({ dummies, coffee, qty, hasClips }: SpaBasketItemsProps)
             fontFamily={ZEN_FONTS.ui}
             fontSize={13}
             fontWeight={600}
-            fill="#9CA3AF"
+            fill="#4B5563"
           >
-            Click &quot;Add to Basket&quot; on the right to mount a new Product Component →
+            Next step: &quot;Add to Basket&quot; mounts a new Product Component →
           </text>
         </g>
       )}
     </>
   );
-}
+});
 
 interface SpaBasketSidebarProps {
   readonly totalItems: number;
@@ -1043,7 +1103,12 @@ interface SpaBasketSidebarProps {
   readonly hasClips: boolean;
 }
 
-function SpaBasketSidebar({ totalItems, subtotal, isUpdated, hasClips }: SpaBasketSidebarProps) {
+const SpaBasketSidebar = memo(function SpaBasketSidebar({
+  totalItems,
+  subtotal,
+  isUpdated,
+  hasClips,
+}: SpaBasketSidebarProps) {
   return (
     <>
       <rect
@@ -1164,13 +1229,13 @@ function SpaBasketSidebar({ totalItems, subtotal, isUpdated, hasClips }: SpaBask
       </text>
     </>
   );
-}
+});
 
 interface SpaOuterCalloutsProps {
   readonly isUpdated: boolean;
 }
 
-function SpaOuterCallouts({ isUpdated }: SpaOuterCalloutsProps) {
+const SpaOuterCallouts = memo(function SpaOuterCallouts({ isUpdated }: SpaOuterCalloutsProps) {
   return (
     <>
       <AnimPop delaySec={0.4} cx={135} cy={175}>
@@ -1342,9 +1407,9 @@ function SpaOuterCallouts({ isUpdated }: SpaOuterCalloutsProps) {
       </AnimFade>
     </>
   );
-}
+});
 
-export function SpaScene() {
+function SpaDynamicContent() {
   const frame = useCurrentFrame();
   const { dummies, coffee } = DEMO_CART_ITEMS;
   const qty = frame >= SPA_QTY_BUMP_FRAME ? 2 : 1;
@@ -1355,13 +1420,7 @@ export function SpaScene() {
     qty * dummies.price + coffee.qty * coffee.price + (hasClips ? DEMO_CLIP_ITEM.price : 0);
 
   return (
-    <g>
-      <AnimRise delaySec={0}>
-        <text x={640} y={92} textAnchor="middle" className="hand-title" fontSize={52}>
-          JAVASCRIPT
-        </text>
-      </AnimRise>
-
+    <>
       <AnimPop delaySec={0.15} cx={640} cy={388}>
         <SpaBasketItems dummies={dummies} coffee={coffee} qty={qty} hasClips={hasClips} />
         <SpaBasketSidebar
@@ -1371,14 +1430,43 @@ export function SpaScene() {
           hasClips={hasClips}
         />
       </AnimPop>
-
       <SpaOuterCallouts isUpdated={isUpdated} />
+    </>
+  );
+}
+
+export function SpaScene() {
+  return (
+    <g>
+      <AnimRise delaySec={0}>
+        <text x={640} y={92} textAnchor="middle" className="hand-title" fontSize={52}>
+          JAVASCRIPT
+        </text>
+      </AnimRise>
+      <SpaDynamicContent />
     </g>
   );
 }
 
-export function SummaryScene() {
+function SummaryBorderRect() {
   const frame = useCurrentFrame();
+  return (
+    <rect
+      x={34}
+      y={146}
+      width={1212}
+      height={546}
+      rx={4}
+      fill="none"
+      stroke="#4AA8F8"
+      strokeWidth={3.5}
+      filter="url(#sketch)"
+      {...drawStrokeProps(frame, 0.15, 1.1, 3600)}
+    />
+  );
+}
+
+export function SummaryScene() {
   return (
     <g>
       <AnimFade delaySec={0}>
@@ -1392,18 +1480,7 @@ export function SummaryScene() {
         </text>
       </AnimRise>
 
-      <rect
-        x={34}
-        y={146}
-        width={1212}
-        height={546}
-        rx={4}
-        fill="none"
-        stroke="#4AA8F8"
-        strokeWidth={3.5}
-        filter="url(#sketch)"
-        {...drawStrokeProps(frame, 0.15, 1.1, 3600)}
-      />
+      <SummaryBorderRect />
 
       <AnimRise delaySec={0.35}>
         <text x={640} y={218} textAnchor="middle" className="hand-sub" fontSize={28}>

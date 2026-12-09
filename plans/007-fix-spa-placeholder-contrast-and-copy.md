@@ -1,6 +1,6 @@
 # 007 — Raise SpaBasketItems placeholder contrast and align video copy
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: uninitialized (no `.git` directory when written)
 - **Severity**: LOW
 - **Category**: Accessibility

@@ -483,7 +483,7 @@ export function SummaryScene({ beatDurations }: BeatSceneProps) {
         beat={1}
         className="font-marker absolute left-[90px] right-[90px] top-[179px] text-center text-[36px] text-[#858e95] leading-[1.12]"
       >
-        DETERMINES PRIORITY OF A CSS RULES WHEN MULTIPLE
+        DETERMINES PRIORITY OF A CSS RULE WHEN MULTIPLE
         <br />
         CONFLICTING RULES ARE APPLIED TO THE SAME ELEMENT
       </BeatWipe>
@@ -540,13 +540,15 @@ export function SummaryScene({ beatDurations }: BeatSceneProps) {
       <BeatFadeRise
         beatDurations={beatDurations}
         beat={3}
-        className="absolute left-[620px] top-[425px] w-[288px] border-[2.5px] border-[#858e95] bg-[#1f1f1f]"
+        className="absolute left-[620px] top-[425px] w-[289px] border-[2.5px] border-[#858e95] bg-[#1f1f1f]"
       >
-        <div className="grid grid-cols-[108px_56px_68px_52px] border-b-[2.5px] border-[#858e95] h-[36px] items-center text-white font-bold text-[11px] text-center leading-tight">
+        <div className="grid grid-cols-[108px_56px_68px_52px] border-b-[2.5px] border-[#858e95] h-[42px] items-center text-white font-bold text-[10.5px] text-center leading-[1.12]">
           <div>Selector</div>
           <div>ID</div>
           <div>
-            Class Pseudo-
+            Class &amp;
+            <br />
+            Pseudo-
             <br />
             class
           </div>

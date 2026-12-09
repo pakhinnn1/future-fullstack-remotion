@@ -1,6 +1,6 @@
 # 002 — Remove root useCurrentFrame subscription in CssSpecificityComposition
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: uninitialized (no `.git` directory when written)
 - **Severity**: MEDIUM
 - **Category**: Performance

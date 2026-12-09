@@ -1,6 +1,6 @@
 # 003 — Fix SummaryScene copy typos and compact table inner width
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: uninitialized (no `.git` directory when written)
 - **Severity**: MEDIUM
 - **Category**: Bugs & correctness

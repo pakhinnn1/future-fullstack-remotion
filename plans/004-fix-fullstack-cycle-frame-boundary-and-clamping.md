@@ -1,6 +1,6 @@
 # 004 — Fix FullstackScene cycle frame wrap, leg overlap, and interpolate clamping
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: uninitialized (no `.git` directory when written)
 - **Severity**: MEDIUM
 - **Category**: Bugs & correctness

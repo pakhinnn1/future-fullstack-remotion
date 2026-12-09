@@ -1,6 +1,6 @@
 # 005 — Isolate per-frame useCurrentFrame hooks in ArchitectureScenes
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: uninitialized (no `.git` directory when written)
 - **Severity**: LOW
 - **Category**: Performance
