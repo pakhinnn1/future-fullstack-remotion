@@ -26,8 +26,14 @@ const FULLSTACK_CYCLE_FRAMES = 71;
 const PACKET_LEAD_FRAMES = 4;
 const PACKET_LEG_FRAMES = 12;
 const PACKET_LEG_STRIDE = 14;
-const PACKET_FEEDBACK_START = PACKET_LEAD_FRAMES + PACKET_LEGS.length * PACKET_LEG_STRIDE - 2;
+const PACKET_FEEDBACK_START =
+  PACKET_LEAD_FRAMES + (PACKET_LEGS.length - 1) * PACKET_LEG_STRIDE + PACKET_LEG_FRAMES + 1;
 const PACKET_FEEDBACK_FRAMES = FULLSTACK_CYCLE_FRAMES - PACKET_FEEDBACK_START;
+
+const CLAMP = {
+  extrapolateLeft: "clamp",
+  extrapolateRight: "clamp",
+} as const;
 
 const SPA_QTY_BUMP_FRAME = 105;
 const SPA_CLIPS_ADDED_FRAME = 170;
@@ -113,17 +119,17 @@ function computePacketCycleState(cycleFrame: number, reloadType: ReloadType): Pa
     case "full": {
       const opacity =
         feedbackProgress < 0.2
-          ? interpolate(feedbackProgress, [0, 0.2], [0, 0.85])
-          : interpolate(feedbackProgress, [0.2, 1], [0.85, 0]);
+          ? interpolate(feedbackProgress, [0, 0.2], [0, 0.85], CLAMP)
+          : interpolate(feedbackProgress, [0.2, 1], [0.85, 0], CLAMP);
       return { kind: "fullFlash", opacity };
     }
     case "partial":
     case "component": {
       const opacity =
         feedbackProgress < 0.18
-          ? interpolate(feedbackProgress, [0, 0.18], [0, 1])
+          ? interpolate(feedbackProgress, [0, 0.18], [0, 1], CLAMP)
           : feedbackProgress > 0.8
-            ? interpolate(feedbackProgress, [0.8, 1], [1, 0])
+            ? interpolate(feedbackProgress, [0.8, 1], [1, 0], CLAMP)
             : 1;
       return {
         kind: "partialOutline",
@@ -576,7 +582,7 @@ export function FullstackScene() {
   const eraOpacity = progressAt(eraLocalFrame, 0, 8, EASE_OUT);
   const eraOffsetY = interpolate(eraOpacity, [0, 1], [8, 0]);
 
-  const cycleFrame = frame % FULLSTACK_CYCLE_FRAMES;
+  const cycleFrame = eraLocalFrame;
   const packetState = computePacketCycleState(cycleFrame, era.reloadType);
 
   return (
