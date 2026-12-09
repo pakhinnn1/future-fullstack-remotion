@@ -14,7 +14,7 @@ These plans come from the read-only `improve-react` audit run on 2026-12-10 cove
 | 2 | [002-remove-root-frame-subscription-css-specificity.md](./002-remove-root-frame-subscription-css-specificity.md) | 3 | MEDIUM | Performance | `src/lessons/css-specificity/index.tsx` | None | DONE |
 | 3 | [003-fix-summary-scene-copy-and-table-width.md](./003-fix-summary-scene-copy-and-table-width.md) | 4 | MEDIUM | Bugs & correctness | `src/lessons/css-specificity/scenes/CalculationScenes.tsx` | None | DONE |
 | 4 | [004-fix-fullstack-cycle-frame-boundary-and-clamping.md](./004-fix-fullstack-cycle-frame-boundary-and-clamping.md) | 5 | MEDIUM | Bugs & correctness | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | None | DONE |
-| 5 | [005-isolate-intro-scene-frame-subscriptions.md](./005-isolate-intro-scene-frame-subscriptions.md) | 11 | LOW | Performance | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | `004` | TODO |
+| 5 | [005-isolate-intro-scene-frame-subscriptions.md](./005-isolate-intro-scene-frame-subscriptions.md) | 11 | LOW | Performance | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | `004` | DONE |
 | 6 | [006-use-bundled-font-and-wrap-amazon-window-copy.md](./006-use-bundled-font-and-wrap-amazon-window-copy.md) | 12 | LOW | Bugs & correctness | `src/lessons/intro-to-js/scenes/OverviewScenes.tsx` | None | TODO |
 | 7 | [007-fix-spa-placeholder-contrast-and-copy.md](./007-fix-spa-placeholder-contrast-and-copy.md) | 13 | LOW | Accessibility | `src/lessons/intro-to-js/scenes/ArchitectureScenes.tsx` | `004`, `005` | TODO |
 
