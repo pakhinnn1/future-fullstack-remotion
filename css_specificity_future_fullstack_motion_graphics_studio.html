@@ -1,0 +1,2218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#111111" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111111" />
+    <meta name="color-scheme" content="dark" />
+    <title>CSS Specificity — Future Fullstack Motion Graphics Studio</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource/caveat-brush@5.1.0/index.css"
+    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/400.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/600.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/700.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/900.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.1.0/400.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.1.0/700.css"
+    />
+    <style>
+      :root {
+        --bg-stage: #1f1f1f;
+        --ff-blue: #4ca9f6;
+        --ff-pill-blue: #0099ff;
+        --ff-orange: #fe912a;
+        --ff-red: #f95252;
+        --ff-green: #69da7c;
+        --ff-purple: #9874f9;
+        --ff-grey: #858e95;
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+        --ease-draw: cubic-bezier(0.645, 0.045, 0.355, 1);
+        --speed-mult: 1;
+      }
+
+      @font-face {
+        font-family: "Inter Fallback";
+        src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+        size-adjust: 107%;
+        ascent-override: 90%;
+        descent-override: 22%;
+        line-gap-override: 0%;
+      }
+
+      @font-face {
+        font-family: "JetBrains Mono Fallback";
+        src: local("Menlo"), local("Consolas"), local("DejaVu Sans Mono"), local("Liberation Mono");
+        size-adjust: 100%;
+        ascent-override: 96%;
+        descent-override: 24%;
+        line-gap-override: 0%;
+      }
+
+      html {
+        background-color: #111111;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background-color: #111111;
+        color: #f3f4f6;
+        font-family: "Inter", "Inter Fallback", -apple-system, BlinkMacSystemFont, sans-serif;
+        overscroll-behavior: none;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      input,
+      textarea,
+      select {
+        font-size: 16px;
+      }
+
+      button,
+      a,
+      [role="button"] {
+        touch-action: manipulation;
+      }
+
+      button,
+      [role="button"] {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+
+      main {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+        width: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #scoreboardScrollBody {
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .font-marker {
+        font-family: "Caveat Brush", "Patrick Hand", "Comic Sans MS", cursive;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        -webkit-text-stroke: 0.45px currentColor;
+      }
+
+      .font-code {
+        font-family:
+          "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo,
+          monospace;
+      }
+
+      /* Stage scaling container */
+      .stage-outer {
+        position: relative;
+        width: min(100vw, calc(100vh * 16 / 9));
+        width: min(100dvw, calc(100dvh * 16 / 9));
+        aspect-ratio: 16 / 9;
+        background: var(--bg-stage);
+        border-radius: 0;
+        box-shadow: none;
+        overflow: hidden;
+      }
+
+      .stage-inner {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1280px;
+        height: 720px;
+        background: var(--bg-stage);
+        transform-origin: top left;
+        contain: layout paint style;
+      }
+
+      /* Single-pass SVG layer filter (1 filter buffer per scene instead of per-path filter buffers) */
+      .wobble-on .hand-svg-layer {
+        filter: url(#marker-wobble);
+      }
+
+      /* Motion primitives: asymmetric timing (snappy exits on base rule, deliberate enters on .is-shown) */
+      .wipe-reveal {
+        clip-path: inset(0 100% 0 0);
+        opacity: 0;
+        transition:
+          clip-path calc(180ms / var(--speed-mult)) var(--ease-out),
+          opacity calc(150ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      .wipe-reveal.is-shown {
+        clip-path: inset(-8% -4% -8% -4%);
+        opacity: 1;
+        transition:
+          clip-path calc(520ms / var(--speed-mult)) var(--ease-in-out),
+          opacity calc(180ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      .fade-rise {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+        transition:
+          opacity calc(170ms / var(--speed-mult)) var(--ease-out),
+          transform calc(170ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      .fade-rise.is-shown {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        transition:
+          opacity calc(250ms / var(--speed-mult)) var(--ease-out),
+          transform calc(250ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      .pop-score {
+        opacity: 0;
+        transform: scale(0.95) translateY(10%);
+        transition:
+          opacity calc(150ms / var(--speed-mult)) var(--ease-out),
+          transform calc(150ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      .pop-score.is-shown {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        transition:
+          opacity calc(220ms / var(--speed-mult)) var(--ease-out),
+          transform calc(220ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      /* Non-uniform shrinking left-to-right row tally stagger on enter only (0ms -> 55ms -> 95ms -> 125ms) */
+      .pop-score.is-shown:nth-child(2) {
+        transition-delay: calc(55ms / var(--speed-mult));
+      }
+      .pop-score.is-shown:nth-child(3) {
+        transition-delay: calc(95ms / var(--speed-mult));
+      }
+      .pop-score.is-shown:nth-child(4) {
+        transition-delay: calc(125ms / var(--speed-mult));
+      }
+
+      .cta-live-heading {
+        transition: color 180ms ease;
+      }
+
+      /* 1. DevTools overridden property strikethrough draw (composite scaleX) */
+      .devtools-prop-strike {
+        position: relative;
+        display: inline-block;
+        transition: color 180ms ease;
+      }
+      .devtools-prop-strike::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 52%;
+        height: 2px;
+        background-color: #f95252;
+        transform-origin: left center;
+        transform: scaleX(0);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          transform 140ms var(--ease-out),
+          opacity 120ms var(--ease-out);
+      }
+      .devtools-prop-strike.is-struck {
+        color: rgba(249, 82, 82, 0.82);
+      }
+      .devtools-prop-strike.is-struck::after {
+        transform: scaleX(1);
+        opacity: 1;
+        transition:
+          transform 200ms var(--ease-out),
+          opacity 160ms var(--ease-out);
+      }
+
+      /* 2. Newly tallied selector row entrance (@starting-style with percentage translate) */
+      .tally-row-new {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        transition:
+          opacity 220ms var(--ease-out),
+          transform 220ms var(--ease-out);
+      }
+      @starting-style {
+        .tally-row-new {
+          opacity: 0;
+          transform: translateY(-14%) scale(0.98);
+        }
+      }
+
+      button:focus-visible,
+      [role="button"]:focus-visible {
+        outline: 2px solid var(--ff-blue);
+        outline-offset: 2px;
+      }
+
+      /* Hold-to-confirm destructive reset fill (asymmetric linear press, ease-out release) */
+      .hold-reset-btn {
+        position: relative;
+        overflow: hidden;
+      }
+      .hold-fill {
+        position: absolute;
+        inset: 0;
+        background-color: rgba(249, 82, 82, 0.28);
+        clip-path: inset(0 100% 0 0);
+        pointer-events: none;
+        transition: clip-path 180ms var(--ease-out);
+      }
+      .hold-reset-btn[data-holding="true"] .hold-fill {
+        clip-path: inset(0 0% 0 0);
+        transition: clip-path 900ms linear;
+      }
+
+      /* SVG perimeter & arrow drawing (fast 180ms exit on step-back, 560ms draw on enter) */
+      .draw-path {
+        stroke-dasharray: 102;
+        stroke-dashoffset: 102;
+        opacity: 0;
+        transition:
+          stroke-dashoffset calc(180ms / var(--speed-mult)) var(--ease-out),
+          opacity calc(120ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      .draw-path.is-shown {
+        stroke-dashoffset: 0;
+        opacity: 1;
+        transition:
+          stroke-dashoffset calc(560ms / var(--speed-mult)) var(--ease-draw),
+          opacity calc(90ms / var(--speed-mult)) linear;
+      }
+
+      .draw-arrow-head {
+        stroke-dasharray: 102;
+        stroke-dashoffset: 102;
+        opacity: 0;
+        transition:
+          stroke-dashoffset calc(150ms / var(--speed-mult)) var(--ease-out),
+          opacity calc(100ms / var(--speed-mult)) var(--ease-out);
+      }
+
+      .draw-arrow-head.is-shown {
+        stroke-dashoffset: 0;
+        opacity: 1;
+        transition:
+          stroke-dashoffset calc(240ms / var(--speed-mult)) var(--ease-out)
+            calc(340ms / var(--speed-mult)),
+          opacity calc(80ms / var(--speed-mult)) linear calc(340ms / var(--speed-mult));
+      }
+
+      /* VS Code Syntax Colors & Swatch */
+      .tok-br {
+        color: #808080;
+      }
+      .tok-tag {
+        color: #569cd6;
+      }
+      .tok-attr {
+        color: #9cdcfe;
+      }
+      .tok-eq {
+        color: #d4d4d4;
+      }
+      .tok-str {
+        color: #ce9178;
+      }
+      .tok-txt {
+        color: #d4d4d4;
+      }
+      .tok-sel {
+        color: #d7ba7d;
+      }
+      .tok-brace {
+        color: #ffd700;
+      }
+      .tok-prop {
+        color: #9cdcfe;
+      }
+      .tok-val {
+        color: #ce9178;
+      }
+
+      .vscode-swatch {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 1.8px solid #ffffff;
+        vertical-align: -2px;
+        margin-right: 4px;
+        border-radius: 1px;
+      }
+
+      .vscode-swatch-sm {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border: 1.4px solid #ffffff;
+        vertical-align: -1px;
+        margin-right: 3px;
+      }
+
+      .indent-guide {
+        display: inline-block;
+        border-left: 1.5px solid #404040;
+        height: 1.25em;
+        vertical-align: middle;
+        margin-right: 26px;
+        margin-left: 4px;
+      }
+
+      .indent-guide-sm {
+        display: inline-block;
+        border-left: 1.2px solid #404040;
+        height: 1.15em;
+        vertical-align: middle;
+        margin-right: 14px;
+        margin-left: 2px;
+      }
+
+      /* Button feedback */
+      .ctrl-btn {
+        transition:
+          transform 150ms var(--ease-out),
+          background-color 150ms ease,
+          border-color 150ms ease,
+          color 150ms ease;
+      }
+
+      .ctrl-btn:active {
+        transform: scale(0.97);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .ctrl-btn:hover {
+          background-color: rgba(76, 169, 246, 0.14);
+          border-color: rgba(76, 169, 246, 0.45);
+        }
+        .remove-sel-btn:hover {
+          color: #f95252;
+        }
+      }
+
+      /* Instant state change for keyboard-triggered stepping */
+      .is-instant .wipe-reveal,
+      .is-instant .fade-rise,
+      .is-instant .pop-score,
+      .is-instant .draw-path,
+      .is-instant .draw-arrow-head {
+        transition: none !important;
+      }
+
+      /* Reduced motion support: collapse delays & movement, preserve gentle opacity comprehension */
+      @media (prefers-reduced-motion: reduce) {
+        .wipe-reveal {
+          clip-path: none !important;
+          transition: opacity 200ms ease !important;
+          transition-delay: 0ms !important;
+        }
+        .fade-rise,
+        .pop-score,
+        .pop-score.is-shown:nth-child(2),
+        .pop-score.is-shown:nth-child(3),
+        .pop-score.is-shown:nth-child(4) {
+          transform: none !important;
+          transition: opacity 200ms ease !important;
+          transition-delay: 0ms !important;
+        }
+        .draw-path,
+        .draw-arrow-head,
+        .draw-arrow-head.is-shown {
+          stroke-dashoffset: 0 !important;
+          transition: opacity 200ms ease !important;
+          transition-delay: 0ms !important;
+        }
+        .ctrl-btn:active {
+          transform: none !important;
+          opacity: 0.85;
+        }
+        .devtools-prop-strike::after {
+          transform: scaleX(1) !important;
+          transition: opacity 160ms ease !important;
+        }
+        .tally-row-new {
+          transform: none !important;
+          transition: opacity 180ms ease !important;
+        }
+        @starting-style {
+          .tally-row-new {
+            opacity: 0;
+            transform: none;
+          }
+        }
+        .hold-fill {
+          clip-path: none !important;
+          opacity: 0;
+          transition: opacity 180ms ease !important;
+        }
+        .hold-reset-btn[data-holding="true"] .hold-fill {
+          opacity: 1;
+          transition: opacity 900ms linear !important;
+        }
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Hidden SVG Filter Definition for Authentic Whiteboard Hand-Drawn Grit -->
+    <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
+      <defs>
+        <filter
+          id="marker-wobble"
+          x="-2%"
+          y="-2%"
+          width="104%"
+          height="104%"
+          color-interpolation-filters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.022"
+            numOctaves="1"
+            result="noise"
+            seed="7"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="1.55"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    </svg>
+
+    <main>
+      <!-- 16:9 Cinema Motion Stage -->
+      <section
+        id="stageOuter"
+        class="stage-outer wobble-on"
+        aria-label="Motion Graphics Presentation Stage"
+      >
+        <div id="stageInner" class="stage-inner">
+          <!-- Persistent Future Fullstack Brand Top Bar (Matches Slides 1–7) -->
+          <div
+            id="brandHeader"
+            class="absolute top-[16px] left-[22px] right-[24px] flex items-center justify-between pointer-events-none z-20"
+          >
+            <div class="flex items-center gap-[11px]">
+              <!-- 3-layer isometric stack diamond icon -->
+              <svg width="42" height="38" viewBox="0 0 44 40" fill="none">
+                <path d="M22 3L41 12.5L22 22L3 12.5L22 3Z" fill="#4ca9f6" />
+                <path
+                  d="M5.5 18.5L22 26.8L38.5 18.5"
+                  stroke="#3997e6"
+                  stroke-width="4.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M5.5 25.8L22 34.1L38.5 25.8"
+                  stroke="#2882cf"
+                  stroke-width="4.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="font-black tracking-[0.02em] text-[22px] text-[#4ca9f6]"
+                >FUTURE FULLSTACK</span
+              >
+            </div>
+            <span class="font-semibold text-[20px] text-[#4ca9f6] tracking-[-0.01em]"
+              >futurefullstack.com</span
+            >
+          </div>
+
+          <!-- Dynamic Scene Mount -->
+          <div id="sceneMount" class="absolute inset-0 z-10"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // Grounded Scenes from https://www.youtube.com/watch?v=Xqan9i8yIeY (Future Fullstack)
+        const SCENES = [
+          {
+            id: "intro",
+            num: "00",
+            timestamp: "00:00",
+            shortTitle: "Intro & Banner",
+            fullTitle: "00. Introduction — Specificity Overview",
+            hideBrandBar: false,
+            beats: [
+              "Welcome to the detailed visual breakdown of CSS Specificity — using interactive whiteboard animations.",
+              "Specificity ranks selector categories from highest priority (#id) to lowest priority (type).",
+              "As we move from left (#h1) to right (.h1 -> h1), selectors carry lower priority.",
+              "We cover both the complete Theory (animations & summary card) and Real-World Application (Quill + DevTools).",
+            ],
+          },
+          {
+            id: "cascade",
+            num: "01",
+            timestamp: "00:23",
+            shortTitle: "The Cascade",
+            fullTitle: "01. The CSS Cascade",
+            hideBrandBar: false,
+            beats: [
+              "Before looking at specificity, let’s do a quick recap of the CSS Cascade.",
+              "The Cascade means styles declared later take priority when the selectors are identical.",
+              "Here is a snippet of HTML containing an <h1>Banjo Skateboard</h1> inside <body>.",
+              "In CSS, we first target the heading with the h1 type selector and set color: blue.",
+              "Later in the stylesheet, we target h1 again with the exact same type selector and set color: green.",
+              "Both rules use the exact same h1 type selector.",
+              "Because styles declared later win in the Cascade, green overrides blue!",
+            ],
+          },
+          {
+            id: "conflicting",
+            num: "02",
+            timestamp: "01:11",
+            shortTitle: "Conflicting Selectors",
+            fullTitle: "02. Conflicting Selectors",
+            hideBrandBar: false,
+            beats: [
+              "Now what happens when we have conflicting selectors on the same element?",
+              "When different selector types target the same element, the winner is determined by Specificity.",
+              'We take the same HTML <h1>, and add class="heading" to it.',
+              "First we style .heading { color: blue; }, and below it we style h1 { color: green; }.",
+              "Notice these are DIFFERENT selector types — a class selector (.heading) vs. a type selector (h1).",
+              "Even though h1 { color: green; } is declared later, green does NOT override blue!",
+            ],
+          },
+          {
+            id: "sports",
+            num: "03",
+            timestamp: "02:33",
+            shortTitle: "Sports Table",
+            fullTitle: "03. Sports Table Analogy",
+            hideBrandBar: false,
+            beats: [
+              "To make specificity intuitive, think of an English Premier League sports table.",
+              "Team rankings are determined using a strict left-to-right system of column priority.",
+              "Let’s compare Arsenal (7W, 2D, 3GD), Man City (5W, 4D, 20GD), and Liverpool (5W, 4D, 8GD).",
+              "Moving from left to right — Wins -> Draws -> Goal Difference — each column has LOWER priority.",
+              "Arsenal has 7 wins — the most wins — which puts them straight into 1st place.",
+              "Man City and Liverpool are tied on Wins (5) and Draws (4), so Goal Difference breaks the tie for 2nd place.",
+              "20 is the largest single number on the entire table, yet it sits in the lowest-priority column!",
+            ],
+          },
+          {
+            id: "what-is",
+            num: "04",
+            timestamp: "04:04",
+            shortTitle: "What Is Specificity?",
+            fullTitle: "04. What Is Specificity?",
+            hideBrandBar: false,
+            beats: [
+              "That exact same column-priority principle is how CSS Specificity works.",
+              "Specificity determines the priority of a CSS rule when multiple rules target the same element.",
+              'Look at this nested HTML: <h1 id="heading" class="large">Organic Green Juice</h1> inside two <div>s.',
+              "In CSS, we write four competing rules targeting that exact same <h1> with red, yellow, green, and blue.",
+              "All four rules select the exact same element in different ways — so which color actually wins?",
+            ],
+          },
+          {
+            id: "calculation",
+            num: "05",
+            timestamp: "05:27",
+            shortTitle: "Calculation",
+            fullTitle: "05. Calculating Specificity",
+            hideBrandBar: false,
+            beats: [
+              "To find the winning color, we perform a Specificity Calculation.",
+              'Keep our nested HTML <h1 id="heading" class="large">Organic Green Juice</h1> in view.',
+              "Instead of Wins, Draws, and GD, our priority columns are ID, Class & Pseudo-class, and Type.",
+              "Rule 1 (#heading): 1 ID selector, 0 classes, 0 types -> 1 - 0 - 0.",
+              "Rule 2 (.textbox .large): 0 IDs, 2 class selectors, 0 types -> 0 - 2 - 0.",
+              "Rule 3 (div div .large): 0 IDs, 1 class (.large), 2 type selectors (div div) -> 0 - 1 - 2.",
+              "Rule 4 (div div h1): 0 IDs, 0 classes, 3 type selectors (div, div, h1) -> 0 - 0 - 3.",
+              '#heading sits at the top with 1 ID ("one win") — giving it the Highest Specificity (color: red wins)!',
+            ],
+          },
+          {
+            id: "guidance",
+            num: "06",
+            timestamp: "08:00",
+            shortTitle: "Design Guidance",
+            fullTitle: "06. Specificity Design Guidance",
+            hideBrandBar: false,
+            beats: [
+              "Specificity Design Guidance — first rule: don’t worry or sit around with a calculator!",
+              "Use type selectors (like h2) for global default styles, and class selectors to override specific cases.",
+              "Left example: by default, global h2 styles set dark text across light sections of the web page.",
+              "Right example: adding a .white class overrides the global h2 color on dark hero cards because class > type!",
+            ],
+          },
+          {
+            id: "summary",
+            num: "07",
+            timestamp: "09:38",
+            shortTitle: "Summary Card",
+            fullTitle: "07. Specificity Summary Card",
+            hideBrandBar: false,
+            beats: [
+              "Let’s assemble the complete Future Fullstack Summary Card for Specificity.",
+              "Definition: Specificity determines priority of a CSS rule when conflicting rules target the same element.",
+              'Reference HTML: <h1 id="heading" class="large">Organic Green Juice</h1> inside nested divs.',
+              "All 4 competing CSS rules side-by-side with their (1,0,0), (0,2,0), (0,1,2), and (0,0,3) scoreboard.",
+              "Golden rule: Use Type selectors for global styles & Class selectors to override for specific styling.",
+            ],
+          },
+          {
+            id: "quill-lab",
+            num: "08",
+            timestamp: "11:19",
+            shortTitle: "Quill App & Lab",
+            fullTitle: "08. Quill Project & Interactive Specificity Lab",
+            hideBrandBar: false,
+            beats: [
+              "Real-world application: styling the Quill project CTA card + interactive CSS Specificity Calculator.",
+              "Global h1..h5 type rules apply dark #212529 text; toggling .cta-heading (0-1-0) overrides it to #ffffff and strikes out #212529 in DevTools!",
+            ],
+          },
+        ];
+
+        // Application State
+        const state = {
+          sceneIdx: 0,
+          beatIdx: 0,
+          isPlaying: true,
+          autoAdvance: true,
+          speed: 1,
+          // Scene 8 interactive sub-state
+          quillTab: "quill", // 'quill' | 'calc'
+          ctaOverrideEnabled: true,
+          customSelectors: [
+            "#heading",
+            ".cta-heading",
+            ".textbox .large",
+            "div div .large",
+            "div div h1",
+          ],
+          lastAddedSelectorIdx: -1,
+        };
+
+        let beatTimer = null;
+        let mountRaf1 = null;
+        let mountRaf2 = null;
+        let cachedBeatNodes = [];
+        let activeHoldCancel = null;
+
+        // DOM Elements
+        const stageOuter = document.getElementById("stageOuter");
+        const stageInner = document.getElementById("stageInner");
+        const sceneMount = document.getElementById("sceneMount");
+
+        // Scale 1280x720 virtual whiteboard cleanly to any container width
+        function updateStageScale() {
+          const rect = stageOuter.getBoundingClientRect();
+          const w = rect.width || Math.min(window.innerWidth, (window.innerHeight * 16) / 9);
+          const scale = w / 1280;
+          stageInner.style.transform = "scale(" + scale.toFixed(5) + ")";
+        }
+
+        updateStageScale();
+        window.addEventListener("resize", updateStageScale);
+        if (typeof ResizeObserver !== "undefined") {
+          new ResizeObserver(updateStageScale).observe(stageOuter);
+        }
+
+        // Utility: SVG perimeter rectangle with pathLength="100" so stroke-dashoffset animates smoothly
+        function svgRectBox(x, y, w, h, color, strokeWidth, beatAttr) {
+          return (
+            '<rect data-beat="' +
+            beatAttr +
+            '" class="draw-path" ' +
+            'x="' +
+            x +
+            '" y="' +
+            y +
+            '" width="' +
+            w +
+            '" height="' +
+            h +
+            '" ' +
+            'fill="none" stroke="' +
+            color +
+            '" stroke-width="' +
+            strokeWidth +
+            '" ' +
+            'stroke-linejoin="round" stroke-linecap="round" pathLength="100" />'
+          );
+        }
+
+        // Utility: Curved or straight SVG arrow with separate body + arrowhead draw timing
+        function svgArrow(pathD, headD, color, strokeWidth, beatAttr) {
+          return (
+            '<path data-beat="' +
+            beatAttr +
+            '" class="draw-path" d="' +
+            pathD +
+            '" ' +
+            'fill="none" stroke="' +
+            color +
+            '" stroke-width="' +
+            strokeWidth +
+            '" ' +
+            'stroke-linecap="round" stroke-linejoin="round" pathLength="100" />' +
+            '<path data-beat="' +
+            beatAttr +
+            '" class="draw-arrow-head" d="' +
+            headD +
+            '" ' +
+            'fill="none" stroke="' +
+            color +
+            '" stroke-width="' +
+            strokeWidth +
+            '" ' +
+            'stroke-linecap="round" stroke-linejoin="round" pathLength="100" />'
+          );
+        }
+
+        // Reusable HTML snippet: Organic Green Juice
+        function htmlOrganicSnippet(compact) {
+          const clsSize = compact ? "text-[13.5px] leading-[1.45]" : "text-[21px] leading-[1.48]";
+          const ind = compact
+            ? '<span class="indent-guide-sm"></span>'
+            : '<span class="indent-guide"></span>';
+          return (
+            '<div class="font-code ' +
+            clsSize +
+            ' whitespace-nowrap">' +
+            '<div><span class="tok-br">&lt;</span><span class="tok-tag">div</span><span class="tok-br">&gt;</span></div>' +
+            "<div>" +
+            ind +
+            '<span class="tok-br">&lt;</span><span class="tok-tag">div</span> <span class="tok-attr">class</span><span class="tok-eq">=</span><span class="tok-str">"textbox"</span><span class="tok-br">&gt;</span></div>' +
+            "<div>" +
+            ind +
+            ind +
+            '<span class="tok-br">&lt;</span><span class="tok-tag">h1</span> <span class="tok-attr">id</span><span class="tok-eq">=</span><span class="tok-str">"heading"</span> <span class="tok-attr">class</span><span class="tok-eq">=</span><span class="tok-str">"large"</span><span class="tok-br">&gt;</span><span class="tok-txt">Organic Green Juice</span><span class="tok-br">&lt;/</span><span class="tok-tag">h1</span><span class="tok-br">&gt;</span></div>' +
+            "<div>" +
+            ind +
+            '<span class="tok-br">&lt;/</span><span class="tok-tag">div</span><span class="tok-br">&gt;</span></div>' +
+            '<div><span class="tok-br">&lt;/</span><span class="tok-tag">div</span><span class="tok-br">&gt;</span></div>' +
+            "</div>"
+          );
+        }
+
+        // Scene Templates (Exact 1280x720 pixel coordinates grounded from Slides 1-7 & video frames)
+        function buildSceneHTML(idx) {
+          switch (idx) {
+            case 0:
+              return (
+                '<div class="relative w-full h-full">' +
+                // Blue SPECIFICITY banner pill (from video thumbnail & intro)
+                '<div data-beat="0" class="fade-rise absolute left-[170px] top-[70px] w-[940px] h-[126px] rounded-[18px] bg-[#0099ff] flex items-center justify-center shadow-lg">' +
+                '<span class="font-black text-white text-[92px] tracking-[0.02em] leading-none">SPECIFICITY</span>' +
+                "</div>" +
+                '<div data-beat="0" class="wipe-reveal absolute left-0 right-0 top-[208px] text-center font-black text-white text-[32px] tracking-[0.04em]">' +
+                "EXPLAINED IN DETAIL" +
+                "</div>" +
+                // #h1  .h1  h1
+                '<div data-beat="1" class="fade-rise absolute left-0 right-0 top-[266px] flex items-center justify-center gap-[120px] font-code font-bold text-[84px] leading-none">' +
+                '<span class="text-[#d665ff]">#h1</span>' +
+                '<span class="text-[#8e6ff7]">.h1</span>' +
+                '<span class="text-[#4ca9f6]">h1</span>' +
+                "</div>" +
+                // Red LOWER PRIORITY thick arrow
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1280 720">' +
+                svgArrow(
+                  "M 255 398 L 1020 398",
+                  "M 994 374 L 1023 398 L 994 422",
+                  "#f95252",
+                  9,
+                  2,
+                ) +
+                "</svg>" +
+                '<div data-beat="2" class="wipe-reveal font-marker absolute left-0 right-0 top-[414px] text-center text-[46px] text-[#f95252]">' +
+                "LOWER PRIORITY" +
+                "</div>" +
+                // Dual preview cards (00:10-00:18 THEORY vs APPLICATION)
+                '<div data-beat="3" class="fade-rise absolute left-[210px] top-[492px] w-[860px] grid grid-cols-2 gap-[44px]">' +
+                '<button type="button" data-jump-scene="5" class="ctrl-btn text-left rounded-xl bg-[#181818] border-2 border-[#858e95] p-4 flex flex-col gap-2 cursor-pointer">' +
+                '<div class="flex items-center justify-between">' +
+                '<span class="text-xs font-black tracking-widest text-white uppercase">THEORY (SLIDES 1–7)</span>' +
+                '<span class="text-xs font-marker text-[#4ca9f6]">Jump to Calculation &rarr;</span>' +
+                "</div>" +
+                '<div class="grid grid-cols-4 border border-[#858e95]/70 text-center text-xs py-1.5 bg-[#1f1f1f]">' +
+                '<span class="font-code text-[#69da7c] font-bold">#heading</span>' +
+                '<span class="font-marker text-[#69da7c] text-base">1</span>' +
+                '<span class="font-marker text-[#9874f9] text-base">0</span>' +
+                '<span class="font-marker text-[#4ca9f6] text-base">0</span>' +
+                "</div>" +
+                '<p class="text-[12px] text-zinc-400 leading-snug">Animated Cascade, Sports Table analogy, 4-way selector showdown &amp; Summary Card.</p>' +
+                "</button>" +
+                '<button type="button" data-jump-scene="8" class="ctrl-btn text-left rounded-xl bg-[#181818] border-2 border-[#4ca9f6] p-4 flex flex-col gap-2 cursor-pointer">' +
+                '<div class="flex items-center justify-between">' +
+                '<span class="text-xs font-black tracking-widest text-white uppercase">APPLICATION (11:19)</span>' +
+                '<span class="text-xs font-marker text-[#fe912a]">Open Quill + Lab &rarr;</span>' +
+                "</div>" +
+                '<div class="rounded-lg bg-[#339af0] py-2 px-3 text-center">' +
+                '<div class="text-white font-bold text-sm leading-tight">Get started now</div>' +
+                '<span class="inline-block mt-1 px-2 py-0.5 rounded bg-[#9775fa] text-[10px] text-white font-semibold">Get started</span>' +
+                "</div>" +
+                '<p class="text-[12px] text-zinc-400 leading-snug">Interactive Quill CTA override + Chrome DevTools strikethrough &amp; live calculator.</p>' +
+                "</button>" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 1:
+              // SLIDE 1: THE CASCADE
+              return (
+                '<div class="relative w-full h-full">' +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[62px] text-center text-[58px] text-[#4ca9f6] leading-none">' +
+                "THE CASCADE" +
+                "</div>" +
+                '<div data-beat="1" class="wipe-reveal font-marker absolute left-0 right-0 top-[168px] text-center text-[37px] text-[#fe912a] leading-[1.15]">' +
+                "STYLES DECLARED LATER WILL TAKE PRIORITY<br/>WHEN THE SELECTORS ARE THE SAME" +
+                "</div>" +
+                // SVG Boxes, Highlight Frames & Curved Arrows
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1280 720">' +
+                // Left HTML box
+                svgRectBox(118, 370, 516, 164, "#858e95", 3, 2) +
+                // Right CSS box
+                svgRectBox(820, 312, 388, 320, "#858e95", 3, 3) +
+                // Red boxes around top h1 and bottom h1
+                svgRectBox(848, 329, 45, 45, "#f95252", 3, 5) +
+                svgRectBox(848, 493, 45, 45, "#f95252", 3, 5) +
+                // Dual curved arrows from SAME SELECTOR
+                svgArrow(
+                  "M 738 416 C 742 362, 782 352, 838 353",
+                  "M 827 345 L 840 353 L 827 362",
+                  "#f95252",
+                  3.5,
+                  5,
+                ) +
+                svgArrow(
+                  "M 745 498 C 752 532, 790 534, 838 534",
+                  "M 827 526 L 840 534 L 827 543",
+                  "#f95252",
+                  3.5,
+                  5,
+                ) +
+                // Red box around color: green;
+                svgRectBox(879, 534, 232, 41, "#f95252", 3, 6) +
+                // Curved arrow from GREEN OVERRIDES BLUE
+                svgArrow(
+                  "M 1018 676 C 1048 676, 1058 636, 1058 594",
+                  "M 1049 605 L 1058 592 L 1067 605",
+                  "#f95252",
+                  3.5,
+                  6,
+                ) +
+                "</svg>" +
+                // HTML Code Content
+                '<div data-beat="2" class="fade-rise font-code text-[24px] leading-[1.52] absolute left-[136px] top-[394px]">' +
+                '<div><span class="tok-br">&lt;</span><span class="tok-tag">body</span><span class="tok-br">&gt;</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-br">&lt;</span><span class="tok-tag">h1</span><span class="tok-br">&gt;</span><span class="tok-txt">Banjo Skateboard</span><span class="tok-br">&lt;/</span><span class="tok-tag">h1</span><span class="tok-br">&gt;</span></div>' +
+                '<div><span class="tok-br">&lt;/</span><span class="tok-tag">body</span><span class="tok-br">&gt;</span></div>' +
+                "</div>" +
+                // CSS Rule 1
+                '<div data-beat="3" class="fade-rise font-code text-[25px] leading-[1.5] absolute left-[854px] top-[333px]">' +
+                '<div><span class="tok-sel">h1</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#0000ff;"></span><span class="tok-val">blue</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                // CSS Rule 2
+                '<div data-beat="4" class="fade-rise font-code text-[25px] leading-[1.5] absolute left-[854px] top-[497px]">' +
+                '<div><span class="tok-sel">h1</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#198754;"></span><span class="tok-val">green</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                // Callouts
+                '<div data-beat="5" class="wipe-reveal font-marker text-[#f95252] text-[30px] leading-[1.05] text-center absolute left-[652px] top-[426px] w-[176px]">' +
+                "SAME<br/>SELECTOR" +
+                "</div>" +
+                '<div data-beat="6" class="wipe-reveal font-marker text-[#f95252] text-[31px] leading-none absolute left-[696px] top-[658px]">' +
+                "GREEN OVERRIDES BLUE" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 2:
+              // SLIDE 2: CONFLICTING SELECTORS
+              return (
+                '<div class="relative w-full h-full">' +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[62px] text-center text-[58px] text-[#4ca9f6] leading-none">' +
+                "CONFLICTING SELECTORS" +
+                "</div>" +
+                '<div data-beat="1" class="wipe-reveal font-marker absolute left-0 right-0 top-[168px] text-center text-[35px] text-[#fe912a] leading-[1.16]">' +
+                "WHEN STYLES ARE APPLIED TO THE SAME ELEMENT USING A DIFFERENT<br/>TYPE OF SELECTOR THE OUTCOME IS DETERMINED BY SPECIFICITY" +
+                "</div>" +
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1280 720">' +
+                // Left HTML box
+                svgRectBox(86, 383, 582, 128, "#858e95", 3, 2) +
+                // Right CSS box
+                svgRectBox(882, 313, 344, 276, "#858e95", 3, 3) +
+                // Red boxes around .heading { and h1
+                svgRectBox(904, 329, 152, 36, "#f95252", 3, 4) +
+                svgRectBox(904, 465, 42, 36, "#f95252", 3, 4) +
+                // Dual curved arrows from DIFFERENT SELECTORS
+                svgArrow(
+                  "M 794 391 C 798 352, 842 346, 894 346",
+                  "M 883 338 L 896 346 L 883 355",
+                  "#f95252",
+                  3.5,
+                  4,
+                ) +
+                svgArrow(
+                  "M 796 476 C 802 496, 842 492, 894 486",
+                  "M 883 479 L 896 486 L 884 496",
+                  "#f95252",
+                  3.5,
+                  4,
+                ) +
+                // Red box around color: green;
+                svgRectBox(936, 498, 208, 36, "#f95252", 3, 5) +
+                // Straight upward arrow from GREEN DOES NOT OVERRIDE BLUE
+                svgArrow(
+                  "M 1044 616 L 1042 548",
+                  "M 1034 559 L 1042 546 L 1051 559",
+                  "#f95252",
+                  3.5,
+                  5,
+                ) +
+                "</svg>" +
+                // HTML Code
+                '<div data-beat="2" class="fade-rise font-code text-[20px] leading-[1.52] absolute left-[102px] top-[401px]">' +
+                '<div><span class="tok-br">&lt;</span><span class="tok-tag">body</span><span class="tok-br">&gt;</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-br">&lt;</span><span class="tok-tag">h1</span> <span class="tok-attr">class</span><span class="tok-eq">=</span><span class="tok-str">"heading"</span><span class="tok-br">&gt;</span><span class="tok-txt">Banjo Skateboard</span><span class="tok-br">&lt;/</span><span class="tok-tag">h1</span><span class="tok-br">&gt;</span></div>' +
+                '<div><span class="tok-br">&lt;/</span><span class="tok-tag">body</span><span class="tok-br">&gt;</span></div>' +
+                "</div>" +
+                // CSS Code
+                '<div data-beat="3" class="fade-rise font-code text-[22px] leading-[1.48] absolute left-[911px] top-[332px]">' +
+                '<div><span class="tok-sel">.heading</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#0000ff;"></span><span class="tok-val">blue</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                '<div class="mt-[38px]"><span class="tok-sel">h1</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#198754;"></span><span class="tok-val">green</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                // Callouts
+                '<div data-beat="4" class="wipe-reveal font-marker text-[#f95252] text-[30px] leading-[1.06] text-center absolute left-[722px] top-[404px] w-[156px]">' +
+                "DIFFERENT<br/>SELECTORS" +
+                "</div>" +
+                '<div data-beat="5" class="wipe-reveal font-marker text-[#f95252] text-[30px] leading-[1.06] text-center absolute left-[916px] top-[623px] w-[280px]">' +
+                "GREEN DOES<br/>NOT OVERRIDE BLUE" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 3:
+              // SLIDE 3: SPORTS TABLE
+              return (
+                '<div class="relative w-full h-full">' +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[62px] text-center text-[58px] text-[#4ca9f6] leading-none">' +
+                "SPORTS TABLE" +
+                "</div>" +
+                '<div data-beat="1" class="wipe-reveal font-marker absolute left-0 right-0 top-[168px] text-center text-[37px] text-[#fe912a] leading-[1.16]">' +
+                "TEAM RANKINGS ARE DETERMINED USING<br/>A SYSTEM OF PRIORITY" +
+                "</div>" +
+                // Sports Table
+                '<div data-beat="2" class="fade-rise absolute left-[326px] top-[396px] w-[622px] border-[3px] border-[#858e95] bg-[#1f1f1f]">' +
+                '<div class="grid grid-cols-[180px_142px_146px_148px] border-b-[3px] border-[#858e95] h-[50px] items-center text-white font-bold text-[19px] text-center">' +
+                "<div>Club</div><div>Wins</div><div>Draws</div><div>GD</div>" +
+                "</div>" +
+                '<div class="grid grid-cols-[180px_142px_146px_148px] border-b-[3px] border-[#858e95] h-[49px] items-center text-white font-bold text-[19px]">' +
+                '<div class="pl-4">Arsenal</div><div class="text-right pr-5">7</div><div class="text-right pr-5">2</div><div class="text-right pr-5">3</div>' +
+                "</div>" +
+                '<div class="grid grid-cols-[180px_142px_146px_148px] border-b-[3px] border-[#858e95] h-[49px] items-center text-white font-bold text-[19px]">' +
+                '<div class="pl-4">Man City</div><div class="text-right pr-5">5</div><div class="text-right pr-5">4</div><div class="text-right pr-5">20</div>' +
+                "</div>" +
+                '<div class="grid grid-cols-[180px_142px_146px_148px] h-[49px] items-center text-white font-bold text-[19px]">' +
+                '<div class="pl-4">Liverpool</div><div class="text-right pr-5">5</div><div class="text-right pr-5">4</div><div class="text-right pr-5">8</div>' +
+                "</div>" +
+                // Vertical dividers matching slide 3
+                '<div class="absolute top-0 bottom-0 left-[180px] w-[3px] bg-[#858e95]"></div>' +
+                '<div class="absolute top-0 bottom-0 left-[322px] w-[3px] bg-[#858e95]"></div>' +
+                '<div class="absolute top-0 bottom-0 left-[468px] w-[3px] bg-[#858e95]"></div>' +
+                "</div>" +
+                // SVG Annotations & Highlight Boxes
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1280 720">' +
+                // LOWER PRIORITY red arrow
+                svgArrow(
+                  "M 538 378 L 951 378",
+                  "M 941 370 L 953 378 L 941 386",
+                  "#f95252",
+                  3.6,
+                  3,
+                ) +
+                // Blue highlight around 7
+                svgRectBox(601, 454, 40, 35, "#4ca9f6", 3.2, 4) +
+                // Green arrow for 1st place
+                svgArrow(
+                  "M 272 475 L 315 475",
+                  "M 306 467 L 317 475 L 306 483",
+                  "#69da7c",
+                  3.6,
+                  4,
+                ) +
+                // Curved green arrow for 2nd place
+                svgArrow(
+                  "M 277 531 C 282 514, 304 512, 325 517",
+                  "M 316 508 L 327 518 L 314 524",
+                  "#69da7c",
+                  3.6,
+                  5,
+                ) +
+                // Tall blue highlight around 20 & 8
+                svgRectBox(903, 506, 39, 82, "#4ca9f6", 3.2, 6) +
+                // Curved blue arrow for LARGEST NUMBER
+                svgArrow(
+                  "M 1058 544 C 1030 512, 988 504, 958 518",
+                  "M 969 523 L 956 519 L 963 507",
+                  "#4ca9f6",
+                  3.6,
+                  6,
+                ) +
+                "</svg>" +
+                '<div data-beat="3" class="wipe-reveal font-marker text-[#f95252] text-[33px] absolute left-[642px] top-[314px]">' +
+                "LOWER PRIORITY" +
+                "</div>" +
+                '<div data-beat="4" class="wipe-reveal font-marker text-[#69da7c] text-[29px] leading-[1.04] text-center absolute left-[118px] top-[443px] w-[150px]">' +
+                '1<span class="text-[20px] align-top">ST</span> PLACE AS<br/>MOST WINS' +
+                "</div>" +
+                '<div data-beat="5" class="wipe-reveal font-marker text-[#69da7c] text-[28px] leading-[1.04] text-center absolute left-[92px] top-[524px] w-[206px]">' +
+                '2<span class="text-[19px] align-top">ND</span> PLACE AS<br/>AHEAD ON<br/>GOAL DIFFERENCE' +
+                "</div>" +
+                '<div data-beat="6" class="wipe-reveal font-marker text-[#4ca9f6] text-[29px] leading-[1.04] text-center absolute left-[998px] top-[550px] w-[236px]">' +
+                "LARGEST NUMBER<br/>BUT LOWEST<br/>PRIORITY" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 4:
+              // SLIDE 4: WHAT IS SPECIFICITY?
+              return (
+                '<div class="relative w-full h-full">' +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[62px] text-center text-[58px] text-[#4ca9f6] leading-none">' +
+                "WHAT IS SPECIFICITY?" +
+                "</div>" +
+                '<div data-beat="1" class="wipe-reveal font-marker absolute left-0 right-0 top-[168px] text-center text-[36px] text-[#fe912a] leading-[1.16]">' +
+                "DETERMINES THE PRIORITY OF A CSS RULE WHEN<br/>MULTIPLE RULES APPLY TO THE SAME ELEMENT" +
+                "</div>" +
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1280 720">' +
+                // Left HTML box
+                svgRectBox(126, 376, 678, 162, "#858e95", 3, 2) +
+                // Right tall CSS box
+                svgRectBox(856, 280, 258, 400, "#858e95", 3, 3) +
+                // Sweeping red curved arrow
+                svgArrow(
+                  "M 610 626 C 618 572, 738 552, 843 571",
+                  "M 833 561 L 845 572 L 831 579",
+                  "#f95252",
+                  3.8,
+                  4,
+                ) +
+                "</svg>" +
+                // Left HTML snippet
+                '<div data-beat="2" class="fade-rise absolute left-[156px] top-[395px]">' +
+                htmlOrganicSnippet(false) +
+                "</div>" +
+                // Right 4 CSS rules
+                '<div data-beat="3" class="fade-rise font-code text-[19.5px] leading-[1.35] absolute left-[878px] top-[296px] flex flex-col gap-[22px]">' +
+                "<div>" +
+                '<div><span class="tok-sel">#heading</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#e03131;"></span><span class="tok-val">red</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "<div>" +
+                '<div><span class="tok-sel">.textbox .large</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#ffd43b;"></span><span class="tok-val">yellow</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "<div>" +
+                '<div><span class="tok-sel">div div .large</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#2f9e44;"></span><span class="tok-val">green</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "<div>" +
+                '<div><span class="tok-sel">div div h1</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide"></span><span class="tok-prop">color</span><span class="tok-eq">:</span>  <span class="vscode-swatch" style="background:#1c7ed6;"></span><span class="tok-val">blue</span><span class="tok-eq">;</span></div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "</div>" +
+                '<div data-beat="4" class="wipe-reveal font-marker text-[#f95252] text-[30px] leading-[1.06] text-center absolute left-[420px] top-[632px] w-[384px]">' +
+                "DIFFERENT WAYS OF SELECTING<br/>THE SAME ELEMENT" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 5:
+              // SLIDE 5: SPECIFICITY CALCULATION
+              return (
+                '<div class="relative w-full h-full">' +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[62px] text-center text-[58px] text-[#4ca9f6] leading-none">' +
+                "SPECIFICITY CALCULATION" +
+                "</div>" +
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1280 720">' +
+                // Top HTML box
+                svgRectBox(300, 170, 678, 158, "#858e95", 3, 1) +
+                // Red LOWER PRIORITY horizontal arrow
+                svgArrow(
+                  "M 386 407 L 1145 407",
+                  "M 1134 398 L 1147 407 L 1134 416",
+                  "#f95252",
+                  3.6,
+                  2,
+                ) +
+                // Curved mint-green HIGHEST SPECIFICITY arrow
+                svgArrow(
+                  "M 51 422 C 51 463, 74 486, 106 500",
+                  "M 94 504 L 108 501 L 100 489",
+                  "#69da7c",
+                  3.8,
+                  7,
+                ) +
+                "</svg>" +
+                // Top HTML snippet
+                '<div data-beat="1" class="fade-rise absolute left-[332px] top-[187px]">' +
+                htmlOrganicSnippet(false) +
+                "</div>" +
+                '<div data-beat="2" class="wipe-reveal font-marker text-[#f95252] text-[31px] absolute left-[655px] top-[358px]">' +
+                "LOWER PRIORITY" +
+                "</div>" +
+                // 4-Column Specificity Scoreboard Table
+                '<div data-beat="2" class="fade-rise absolute left-[122px] top-[426px] w-[1026px] border-[3px] border-[#858e95] bg-[#1f1f1f]">' +
+                // Header
+                '<div class="grid grid-cols-[226px_256px_286px_252px] border-b-[3px] border-[#858e95] h-[51px] items-center text-white font-bold text-[19px] text-center">' +
+                "<div>Selector</div><div>ID</div><div>Class &amp; Pseudo-class</div><div>Type</div>" +
+                "</div>" +
+                // Row 1: #heading -> 1 0 0
+                '<div class="grid grid-cols-[226px_256px_286px_252px] border-b-[3px] border-[#858e95] h-[50px] items-center">' +
+                '<div data-beat="3" class="pop-score pl-5 font-bold text-[19px] text-[#69da7c]">#heading</div>' +
+                '<div data-beat="3" class="pop-score text-center font-marker text-[33px] text-[#69da7c]">1</div>' +
+                '<div data-beat="3" class="pop-score text-center font-marker text-[33px] text-[#9874f9]">0</div>' +
+                '<div data-beat="3" class="pop-score text-center font-marker text-[33px] text-[#4ca9f6]">0</div>' +
+                "</div>" +
+                // Row 2: .textbox .large -> 0 2 0
+                '<div class="grid grid-cols-[226px_256px_286px_252px] border-b-[3px] border-[#858e95] h-[50px] items-center">' +
+                '<div data-beat="4" class="pop-score pl-3 font-bold text-[19px] text-[#9874f9]">.textbox .large</div>' +
+                '<div data-beat="4" class="pop-score text-center font-marker text-[33px] text-[#69da7c]">0</div>' +
+                '<div data-beat="4" class="pop-score text-center font-marker text-[33px] text-[#9874f9]">2</div>' +
+                '<div data-beat="4" class="pop-score text-center font-marker text-[33px] text-[#4ca9f6]">0</div>' +
+                "</div>" +
+                // Row 3: div div .large -> 0 1 2
+                '<div class="grid grid-cols-[226px_256px_286px_252px] border-b-[3px] border-[#858e95] h-[50px] items-center">' +
+                '<div data-beat="5" class="pop-score pl-4 font-bold text-[19px]"><span class="text-[#4ca9f6]">div div </span><span class="text-[#9874f9]">.large</span></div>' +
+                '<div data-beat="5" class="pop-score text-center font-marker text-[33px] text-[#69da7c]">0</div>' +
+                '<div data-beat="5" class="pop-score text-center font-marker text-[33px] text-[#9874f9]">1</div>' +
+                '<div data-beat="5" class="pop-score text-center font-marker text-[33px] text-[#4ca9f6]">2</div>' +
+                "</div>" +
+                // Row 4: div div h1 -> 0 0 3
+                '<div class="grid grid-cols-[226px_256px_286px_252px] h-[50px] items-center">' +
+                '<div data-beat="6" class="pop-score pl-3 font-bold text-[19px] text-[#4ca9f6]">div div h1</div>' +
+                '<div data-beat="6" class="pop-score text-center font-marker text-[33px] text-[#69da7c]">0</div>' +
+                '<div data-beat="6" class="pop-score text-center font-marker text-[33px] text-[#9874f9]">0</div>' +
+                '<div data-beat="6" class="pop-score text-center font-marker text-[33px] text-[#4ca9f6]">3</div>' +
+                "</div>" +
+                // Vertical dividers
+                '<div class="absolute top-0 bottom-0 left-[226px] w-[3px] bg-[#858e95]"></div>' +
+                '<div class="absolute top-0 bottom-0 left-[482px] w-[3px] bg-[#858e95]"></div>' +
+                '<div class="absolute top-0 bottom-0 left-[768px] w-[3px] bg-[#858e95]"></div>' +
+                "</div>" +
+                '<div data-beat="7" class="wipe-reveal font-marker text-[#69da7c] text-[29px] leading-[1.02] text-center absolute left-[12px] top-[354px] w-[138px]">' +
+                "HIGHEST<br/>SPECIFICITY" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 6:
+              // SLIDE 6: SPECIFICITY GUIDANCE
+              return (
+                '<div class="relative w-full h-full">' +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[64px] text-center text-[58px] text-[#4ca9f6] leading-none">' +
+                "SPECIFICITY GUIDANCE" +
+                "</div>" +
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 1280 720">' +
+                // Curved DON'T WORRY! arrow
+                svgArrow(
+                  "M 1006 106 C 986 142, 938 144, 903 122",
+                  "M 915 119 L 901 121 L 907 134",
+                  "#f95252",
+                  3.8,
+                  0,
+                ) +
+                "</svg>" +
+                '<div data-beat="0" class="wipe-reveal font-marker text-[#f95252] text-[30px] absolute left-[944px] top-[62px]">' +
+                "DON’T WORRY!" +
+                "</div>" +
+                '<div data-beat="1" class="wipe-reveal font-marker absolute left-0 right-0 top-[173px] text-center text-[34px] text-[#fe912a] leading-[1.16]">' +
+                "IT IS COMMON TO USE THE TYPE SELECTOR FOR GLOBAL STYLES AND THE<br/>CLASS SELECTOR TO OVERRIDE THIS FOR SPECIFIC STYLING" +
+                "</div>" +
+                // Left Browser Mockup Card: Global h2 on white section (matches Slide 6 left panel)
+                '<div data-beat="2" class="fade-rise absolute left-[24px] top-[282px] w-[574px] h-[418px] border-[4px] border-[#858e95] bg-white text-zinc-900 overflow-hidden shadow-2xl">' +
+                // Dark green nav bar
+                '<div class="h-[48px] bg-[#10312b] px-5 flex items-center justify-between text-white text-[12px] font-medium">' +
+                '<div class="flex items-center gap-4 text-white/90">' +
+                "<span>Solutions &or;</span><span>Customers</span><span>Resources &or;</span><span>Partners</span><span>Pricing</span>" +
+                "</div>" +
+                '<div class="flex items-center gap-3">' +
+                '<span class="text-white/80">Login</span>' +
+                '<span class="px-3.5 py-1.5 rounded-full bg-[#38d976] text-[#0b2520] font-bold text-[11px]">Schedule a demo</span>' +
+                "</div>" +
+                "</div>" +
+                // Body split
+                '<div class="p-6 grid grid-cols-[205px_1fr] gap-5 items-center h-[362px]">' +
+                '<div class="relative">' +
+                '<div class="text-right font-bold text-[22px] text-[#f95252] mb-1 leading-none">h2</div>' +
+                '<div class="border-[3.5px] border-[#f95252] px-3 py-2 mb-3">' +
+                '<div class="text-[24px] font-extrabold text-zinc-950 leading-[1.15] tracking-tight">Corporate spending at scale</div>' +
+                "</div>" +
+                '<p class="text-[11.5px] text-zinc-600 leading-relaxed">' +
+                "Manage corporate card spending at scale with custom card controls, automated receipt matching, and real-time rates on Visa cards." +
+                "</p>" +
+                "</div>" +
+                // Spend UI illustration card
+                '<div class="h-[238px] rounded-xl bg-gradient-to-br from-[#2a3b34] via-[#1c2823] to-[#0f1714] p-4 flex flex-col justify-between text-white relative overflow-hidden">' +
+                '<div class="bg-white/95 text-zinc-900 rounded-lg px-3 py-2 w-[138px] shadow">' +
+                '<div class="flex justify-between text-[10px] font-semibold"><span>Available funds</span><span>&euro;42.21</span></div>' +
+                '<div class="mt-1.5 h-1.5 rounded-full bg-zinc-200 overflow-hidden"><div class="w-3/4 h-full bg-[#38d976]"></div></div>' +
+                "</div>" +
+                '<div class="flex flex-col gap-1.5 w-[138px] text-[10px] font-semibold">' +
+                '<div class="bg-white/90 text-[#1d6fa5] rounded px-2.5 py-1">View PIN</div>' +
+                '<div class="bg-white/90 text-[#1d6fa5] rounded px-2.5 py-1">Freeze card</div>' +
+                '<div class="bg-white/90 text-[#1d6fa5] rounded px-2.5 py-1">View subscriptions</div>' +
+                "</div>" +
+                // Floating dark emerald Visa card
+                '<div class="absolute right-3 top-9 w-[150px] h-[94px] rounded-xl bg-gradient-to-tr from-[#1a3a31] to-[#345c4f] border border-white/20 p-3 flex flex-col justify-between rotate-[-14deg] shadow-xl">' +
+                '<div class="w-6 h-4 rounded bg-amber-200/70"></div>' +
+                '<div class="text-right text-[11px] font-black tracking-wider text-white/80">VISA</div>' +
+                "</div>" +
+                '<div class="self-end bg-emerald-100 text-emerald-950 rounded-md px-2.5 py-1 text-[9.5px] font-bold shadow">' +
+                "Dianne Russell &bull; &euro;100.00 Approved" +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                // Right Browser Mockup Card: .white class override on dark hero (matches Slide 6 right panel)
+                '<div data-beat="3" class="fade-rise absolute left-[682px] top-[282px] w-[574px] h-[418px] border-[4px] border-[#858e95] bg-[#10312b] text-white overflow-hidden shadow-2xl">' +
+                '<div class="h-[48px] px-6 flex items-center justify-between border-b border-white/10 text-[12px]">' +
+                '<span class="font-extrabold text-[19px] tracking-tight">Payhawk</span>' +
+                '<div class="flex items-center gap-4 text-white/85">' +
+                '<span class="text-[#69da7c] font-semibold">What’s new</span><span>Product &or;</span><span>Solutions &or;</span><span>Customers</span>' +
+                "</div>" +
+                "</div>" +
+                '<div class="px-7 pt-5 pb-6 grid grid-cols-[1fr_140px] gap-5 items-center">' +
+                "<div>" +
+                '<div class="font-bold text-[22px] text-[#69da7c] mb-1.5 leading-none">.white</div>' +
+                '<div class="border-[3.5px] border-[#69da7c] px-3.5 py-2.5 mb-3.5">' +
+                '<div class="text-[34px] font-extrabold text-white leading-[1.1] tracking-tight">Business spend,<br/>reinvented.</div>' +
+                "</div>" +
+                '<p class="text-[11.5px] text-white/80 leading-relaxed mb-4">' +
+                "We’re reinventing business spend with one global solution combining corporate cards, expense management, and Accounts Payable." +
+                "</p>" +
+                '<div class="flex items-center gap-2.5">' +
+                '<span class="px-4 py-2 rounded-full bg-[#38d976] text-[#0b2520] font-bold text-[11.5px]">Schedule a demo</span>' +
+                '<span class="px-4 py-2 rounded-full bg-white text-zinc-900 font-bold text-[11.5px]">Try it out</span>' +
+                "</div>" +
+                "</div>" +
+                // Vertical black Visa card on right
+                '<div class="h-[246px] rounded-xl bg-gradient-to-b from-zinc-900 to-zinc-950 border border-white/15 p-3.5 flex flex-col justify-between shadow-2xl">' +
+                '<div class="w-7 h-5 rounded bg-zinc-400/70 self-end"></div>' +
+                '<div class="text-[13px] font-black tracking-widest text-white/75 rotate-90 origin-left translate-x-4">VISA</div>' +
+                '<div class="rounded bg-emerald-950/90 border border-emerald-500/30 p-2 text-[9px] text-emerald-200">' +
+                'Dianne Russell<br/><span class="text-white/60">Magic mouse &bull; Approved</span>' +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 7:
+              // SLIDE 7: SPECIFICITY SUMMARY CARD
+              return (
+                '<div class="relative w-full h-full">' +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[44px] text-center text-[25px] text-[#4ca9f6] leading-none">' +
+                "SUMMARY CARD" +
+                "</div>" +
+                '<div data-beat="0" class="wipe-reveal font-marker absolute left-0 right-0 top-[70px] text-center text-[58px] text-[#4ca9f6] leading-none">' +
+                "SPECIFICITY" +
+                "</div>" +
+                '<svg class="hand-svg-layer absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1280 720">' +
+                // Outer blue summary frame
+                svgRectBox(42, 149, 1192, 545, "#4ca9f6", 3.2, 0) +
+                // Compact HTML box
+                svgRectBox(454, 272, 448, 91, "#858e95", 2.8, 2) +
+                // Compact CSS box
+                svgRectBox(454, 371, 146, 236, "#858e95", 2.8, 3) +
+                // Coral LOWER PRIORITY arrow above table
+                svgArrow(
+                  "M 738 410 L 896 410",
+                  "M 887 403 L 898 410 L 887 417",
+                  "#f95252",
+                  3.2,
+                  3,
+                ) +
+                // Coral HIGHEST SPECIFICITY curved arrow on left of table
+                svgArrow(
+                  "M 617 398 C 600 416, 599 462, 616 484",
+                  "M 607 482 L 617 486 L 616 474",
+                  "#f95252",
+                  3.4,
+                  3,
+                ) +
+                "</svg>" +
+                // Grey Marker Definition
+                '<div data-beat="1" class="wipe-reveal font-marker absolute left-[90px] right-[90px] top-[179px] text-center text-[36px] text-[#858e95] leading-[1.12]">' +
+                "DETERMINES PRIORITY OF A CSS RULES WHEN MULTIPLE<br/>CONFLICTING RULES ARE APPLIED TO THE SAME ELEMENT" +
+                "</div>" +
+                // Compact HTML snippet
+                '<div data-beat="2" class="fade-rise absolute left-[474px] top-[278px]">' +
+                htmlOrganicSnippet(true) +
+                "</div>" +
+                // Compact 4-rule CSS block
+                '<div data-beat="3" class="fade-rise font-code text-[11.5px] leading-[1.34] absolute left-[466px] top-[381px] flex flex-col gap-[11px]">' +
+                "<div>" +
+                '<div><span class="tok-sel">#heading</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide-sm"></span><span class="tok-prop">color</span>: <span class="vscode-swatch-sm" style="background:#e03131;"></span><span class="tok-val">red</span>;</div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "<div>" +
+                '<div><span class="tok-sel">.textbox .large</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide-sm"></span><span class="tok-prop">color</span>: <span class="vscode-swatch-sm" style="background:#ffd43b;"></span><span class="tok-val">yellow</span>;</div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "<div>" +
+                '<div><span class="tok-sel">div div .large</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide-sm"></span><span class="tok-prop">color</span>: <span class="vscode-swatch-sm" style="background:#2f9e44;"></span><span class="tok-val">green</span>;</div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "<div>" +
+                '<div><span class="tok-sel">div div h1</span> <span class="tok-brace">{</span></div>' +
+                '<div><span class="indent-guide-sm"></span><span class="tok-prop">color</span>: <span class="vscode-swatch-sm" style="background:#1c7ed6;"></span><span class="tok-val">blue</span>;</div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "</div>" +
+                // Coral labels above compact table
+                '<div data-beat="3" class="wipe-reveal font-marker text-[#f95252] text-[19px] leading-[1.02] text-center absolute left-[624px] top-[377px] w-[96px]">' +
+                "HIGHEST<br/>SPECIFICITY" +
+                "</div>" +
+                '<div data-beat="3" class="wipe-reveal font-marker text-[#f95252] text-[19px] leading-none absolute left-[753px] top-[384px]">' +
+                "LOWER PRIORITY" +
+                "</div>" +
+                // Compact Specificity Table
+                '<div data-beat="3" class="fade-rise absolute left-[620px] top-[425px] w-[288px] border-[2.5px] border-[#858e95] bg-[#1f1f1f]">' +
+                '<div class="grid grid-cols-[108px_56px_68px_52px] border-b-[2.5px] border-[#858e95] h-[36px] items-center text-white font-bold text-[11px] text-center leading-tight">' +
+                "<div>Selector</div><div>ID</div><div>Class Pseudo-<br/>class</div><div>Type</div>" +
+                "</div>" +
+                '<div class="grid grid-cols-[108px_56px_68px_52px] border-b-[2.5px] border-[#858e95] h-[28px] items-center">' +
+                '<div class="pl-2 font-bold text-[11px] text-[#69da7c]">#heading</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#69da7c]">1</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#9874f9]">0</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#4ca9f6]">0</div>' +
+                "</div>" +
+                '<div class="grid grid-cols-[108px_56px_68px_52px] border-b-[2.5px] border-[#858e95] h-[28px] items-center">' +
+                '<div class="pl-1.5 font-bold text-[11px] text-[#9874f9]">.textbox .large</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#69da7c]">0</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#9874f9]">2</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#4ca9f6]">0</div>' +
+                "</div>" +
+                '<div class="grid grid-cols-[108px_56px_68px_52px] border-b-[2.5px] border-[#858e95] h-[28px] items-center">' +
+                '<div class="pl-1.5 font-bold text-[11px]"><span class="text-[#4ca9f6]">div div </span><span class="text-[#9874f9]">.large</span></div>' +
+                '<div class="text-center font-marker text-[20px] text-[#69da7c]">0</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#9874f9]">1</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#4ca9f6]">2</div>' +
+                "</div>" +
+                '<div class="grid grid-cols-[108px_56px_68px_52px] h-[28px] items-center">' +
+                '<div class="pl-1.5 font-bold text-[11px] text-[#4ca9f6]">div div h1</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#69da7c]">0</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#9874f9]">0</div>' +
+                '<div class="text-center font-marker text-[20px] text-[#4ca9f6]">3</div>' +
+                "</div>" +
+                '<div class="absolute top-0 bottom-0 left-[108px] w-[2.5px] bg-[#858e95]"></div>' +
+                '<div class="absolute top-0 bottom-0 left-[164px] w-[2.5px] bg-[#858e95]"></div>' +
+                '<div class="absolute top-0 bottom-0 left-[232px] w-[2.5px] bg-[#858e95]"></div>' +
+                "</div>" +
+                // Bottom Orange Takeaway
+                '<div data-beat="4" class="wipe-reveal font-marker absolute left-[90px] right-[90px] top-[614px] text-center text-[36px] text-[#fe912a] leading-[1.12]">' +
+                "USE TYPE SELECTOR FOR GLOBAL STYLES &amp; CLASS<br/>SELECTOR TO OVERRIDE FOR SPECIFIC STYLING" +
+                "</div>" +
+                "</div>"
+              );
+
+            case 8:
+              // SCENE 8: QUILL PROJECT WALKTHROUGH (11:19) + LIVE SPECIFICITY CALCULATOR
+              return buildQuillAndLabScene();
+
+            default:
+              return "";
+          }
+        }
+
+        function escapeHTML(str) {
+          return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        // Split top-level comma-separated selector list (ignoring commas inside (...) or [...])
+        function splitSelectorList(raw) {
+          const parts = [];
+          let depthParen = 0;
+          let depthBracket = 0;
+          let cur = "";
+          for (let i = 0; i < raw.length; i++) {
+            const ch = raw[i];
+            if (ch === "[") depthBracket++;
+            else if (ch === "]" && depthBracket > 0) depthBracket--;
+            else if (ch === "(" && depthBracket === 0) depthParen++;
+            else if (ch === ")" && depthBracket === 0 && depthParen > 0) depthParen--;
+            if (ch === "," && depthParen === 0 && depthBracket === 0) {
+              if (cur.trim()) parts.push(cur.trim());
+              cur = "";
+            } else {
+              cur += ch;
+            }
+          }
+          if (cur.trim()) parts.push(cur.trim());
+          return parts;
+        }
+
+        function computeSingleSelectorSpecificity(singleSelector) {
+          let s = singleSelector.trim();
+          if (!s) return { id: 0, cls: 0, type: 0 };
+          s = s.replace(/"[^"]*"|'[^']*'/g, '""');
+          s = s.replace(/:where\([^)]*\)/gi, " ");
+          s = s.replace(/:(not|is|has)\(([^)]*)\)/gi, function (_, _fn, inner) {
+            const best = computeSpecificity(inner);
+            return " " + "#x ".repeat(best.id) + ".x ".repeat(best.cls) + "x ".repeat(best.type);
+          });
+
+          let idCount = 0;
+          let clsCount = 0;
+          let typeCount = 0;
+
+          // Pseudo-elements -> Type column
+          const pseudoEls = s.match(
+            /::[\p{L}\p{N}_-]+|:(before|after|first-line|first-letter|selection)\b/giu,
+          );
+          if (pseudoEls) {
+            typeCount += pseudoEls.length;
+            s = s.replace(
+              /::[\p{L}\p{N}_-]+|:(before|after|first-line|first-letter|selection)\b/giu,
+              " ",
+            );
+          }
+
+          // Attribute selectors [attr] -> Class column
+          const attrs = s.match(/\[[^\]]+\]/g);
+          if (attrs) {
+            clsCount += attrs.length;
+            s = s.replace(/\[[^\]]+\]/g, " ");
+          }
+
+          // Unicode/Emoji-safe ID selectors (#heading, #über-nav, #🦊-hero)
+          const ids = s.match(/#[^\s>+~*,.:[\]()#]+/gu);
+          if (ids) {
+            idCount += ids.length;
+            s = s.replace(/#[^\s>+~*,.:[\]()#]+/gu, " ");
+          }
+
+          // Unicode/Emoji-safe Class & Pseudo-class selectors (.large, .café, .버튼, :hover)
+          const classes = s.match(/\.[^\s>+~*,.:[\]()#]+|:[\p{L}\p{N}_-]+(?:\([^)]*\))?/gu);
+          if (classes) {
+            clsCount += classes.length;
+            s = s.replace(/\.[^\s>+~*,.:[\]()#]+|:[\p{L}\p{N}_-]+(?:\([^)]*\))?/gu, " ");
+          }
+
+          s = s.replace(/[>+~*]/g, " ");
+          const types = s.trim().split(/\s+/).filter(Boolean);
+          types.forEach(function (tok) {
+            if (/^[\p{L}_][\p{L}\p{N}_-]*$/u.test(tok)) {
+              typeCount += 1;
+            }
+          });
+
+          return { id: idCount, cls: clsCount, type: typeCount };
+        }
+
+        // Accurate CSS Selector Specificity Parser (evaluates max across comma-separated selector lists)
+        function computeSpecificity(rawSelector) {
+          const list = splitSelectorList(rawSelector || "");
+          if (!list.length) return { id: 0, cls: 0, type: 0 };
+          let best = { id: 0, cls: 0, type: 0 };
+          for (let i = 0; i < list.length; i++) {
+            const sp = computeSingleSelectorSpecificity(list[i]);
+            if (
+              sp.id > best.id ||
+              (sp.id === best.id && sp.cls > best.cls) ||
+              (sp.id === best.id && sp.cls === best.cls && sp.type > best.type)
+            ) {
+              best = sp;
+            }
+          }
+          return best;
+        }
+
+        // Single-pass tokenizer that escapes raw text chunks once — never corrupts &gt; or &amp; entities!
+        function colorizeSelectorTokens(sel) {
+          const tokenRe =
+            /(\[[^\]]*\])|(#[^\s>+~*,.:[\]()#]+)|(\.[^\s>+~*,.:[\]()#]+|::?[\p{L}\p{N}_-]+)|([\p{L}_][\p{L}\p{N}_-]*)/gu;
+          let out = "";
+          let last = 0;
+          let m;
+          while ((m = tokenRe.exec(sel)) !== null) {
+            if (m.index > last) {
+              out += escapeHTML(sel.slice(last, m.index));
+            }
+            const full = m[0];
+            if (m[2]) {
+              out += '<span class="text-[#69da7c]">' + escapeHTML(full) + "</span>";
+            } else if (m[1] || m[3]) {
+              if (/^::|^:(before|after|first-line|first-letter|selection)$/i.test(full)) {
+                out += '<span class="text-[#4ca9f6]">' + escapeHTML(full) + "</span>";
+              } else {
+                out += '<span class="text-[#9874f9]">' + escapeHTML(full) + "</span>";
+              }
+            } else if (m[4]) {
+              out += '<span class="text-[#4ca9f6]">' + escapeHTML(full) + "</span>";
+            } else {
+              out += escapeHTML(full);
+            }
+            last = tokenRe.lastIndex;
+          }
+          if (last < sel.length) {
+            out += escapeHTML(sel.slice(last));
+          }
+          return out;
+        }
+
+        function buildQuillAndLabScene() {
+          const isQuill = state.quillTab === "quill";
+          const overrideOn = state.ctaOverrideEnabled;
+
+          const numFmt = new Intl.NumberFormat("en-US");
+          const pluralRules = new Intl.PluralRules("en-US");
+
+          function middleTruncateSelector(sel, maxChars) {
+            if (sel.length <= maxChars) return sel;
+            const head = Math.ceil((maxChars - 1) * 0.54);
+            const tail = Math.floor((maxChars - 1) * 0.46);
+            return sel.slice(0, head) + "…" + sel.slice(sel.length - tail);
+          }
+
+          // Sort custom selectors descending by (id, cls, type)
+          const scored = state.customSelectors
+            .map(function (sel, idx) {
+              const sp = computeSpecificity(sel);
+              return {
+                sel: sel,
+                idx: idx,
+                id: sp.id,
+                cls: sp.cls,
+                type: sp.type,
+              };
+            })
+            .sort(function (a, b) {
+              if (b.id !== a.id) return b.id - a.id;
+              if (b.cls !== a.cls) return b.cls - a.cls;
+              return b.type - a.type;
+            });
+
+          const totalRows = scored.length;
+          const countNoun = pluralRules.select(totalRows) === "one" ? "selector" : "selectors";
+          const countLabel = numFmt.format(totalRows) + " " + countNoun;
+
+          let rowsHTML = "";
+          if (totalRows === 0) {
+            rowsHTML =
+              '<div class="h-[180px] flex flex-col items-center justify-center gap-2 text-center px-6">' +
+              '<div class="font-marker text-[28px] text-zinc-400">NO SELECTORS TALLIED YET</div>' +
+              '<p class="text-[14px] text-zinc-400">Enter a CSS selector above (for example <span class="font-code text-[#69da7c]">#heading</span> or <span class="font-code text-[#9874f9]">.cta-heading</span>) to rank its specificity.</p>' +
+              "</div>";
+          } else {
+            scored.forEach(function (item, rIdx) {
+              const isTop = rIdx === 0;
+              const isNew = item.idx === state.lastAddedSelectorIdx;
+              const displaySel = middleTruncateSelector(item.sel, 54);
+              rowsHTML +=
+                '<div class="' +
+                (isNew ? "tally-row-new " : "") +
+                "grid grid-cols-[minmax(0,1fr)_120px_170px_120px_54px] border-b-[2.5px] border-[#858e95] h-[44px] items-center " +
+                (isTop ? "bg-[#69da7c]/10" : "") +
+                '">' +
+                '<div class="min-w-0 pl-4 pr-2 font-code font-bold text-[15.5px] truncate" title="' +
+                escapeHTML(item.sel) +
+                '">' +
+                colorizeSelectorTokens(displaySel) +
+                "</div>" +
+                '<div class="text-center font-marker text-[28px] text-[#69da7c] tabular-nums">' +
+                numFmt.format(item.id) +
+                "</div>" +
+                '<div class="text-center font-marker text-[28px] text-[#9874f9] tabular-nums">' +
+                numFmt.format(item.cls) +
+                "</div>" +
+                '<div class="text-center font-marker text-[28px] text-[#4ca9f6] tabular-nums">' +
+                numFmt.format(item.type) +
+                "</div>" +
+                '<div class="text-center shrink-0">' +
+                '<button type="button" data-remove-sel="' +
+                item.idx +
+                '" class="ctrl-btn remove-sel-btn text-zinc-400 font-bold text-sm px-2 py-0.5 rounded" title="Remove selector" aria-label="Remove selector">&times;</button>' +
+                "</div>" +
+                "</div>";
+            });
+          }
+
+          return (
+            '<div class="relative w-full h-full">' +
+            // Mode Switcher Header inside Stage (functional workbench: instant render, no entrance delay)
+            '<div class="font-marker absolute left-0 right-0 top-[56px] text-center text-[46px] text-[#4ca9f6] leading-none">' +
+            (isQuill
+              ? "REAL-WORLD APP: QUILL CTA &amp; DEVTOOLS"
+              : "INTERACTIVE SPECIFICITY CALCULATOR") +
+            "</div>" +
+            '<div class="absolute left-1/2 -translate-x-1/2 top-[112px] flex items-center gap-3 z-20">' +
+            '<button type="button" data-lab-tab="quill" class="ctrl-btn px-4 py-1.5 rounded-lg font-bold text-[15px] border-2 ' +
+            (isQuill
+              ? "bg-[#4ca9f6] text-zinc-950 border-[#4ca9f6]"
+              : "bg-[#181818] text-zinc-300 border-[#858e95]") +
+            '">' +
+            "1. Quill CTA + DevTools (11:19)" +
+            "</button>" +
+            '<button type="button" data-lab-tab="calc" class="ctrl-btn px-4 py-1.5 rounded-lg font-bold text-[15px] border-2 ' +
+            (!isQuill
+              ? "bg-[#fe912a] text-zinc-950 border-[#fe912a]"
+              : "bg-[#181818] text-zinc-300 border-[#858e95]") +
+            '">' +
+            "2. Live Specificity Scoreboard" +
+            "</button>" +
+            "</div>" +
+            (isQuill
+              ? '<div class="absolute left-[52px] right-[52px] top-[166px] bottom-[56px] grid grid-cols-[480px_1fr] gap-[28px]">' +
+                // Left: VS Code app.css + index.html
+                '<div class="border-[3px] border-[#858e95] bg-[#181818] p-4 flex flex-col justify-between">' +
+                "<div>" +
+                '<div class="flex items-center justify-between border-b border-zinc-700 pb-2 mb-3">' +
+                '<span class="font-code text-xs text-[#4ca9f6] font-bold">app.css — Quill Starter Project</span>' +
+                '<span class="font-marker text-base text-[#fe912a]">CLASS (0,1,0) &gt; TYPE (0,0,1)</span>' +
+                "</div>" +
+                '<div class="font-code text-[14.5px] leading-[1.48] text-zinc-300">' +
+                '<div class="text-zinc-500">/* GLOBAL HEADING TYPE SELECTOR (0, 0, 1) */</div>' +
+                '<div><span class="tok-sel">h1, h2, h3, h4, h5</span> <span class="tok-brace">{</span></div>' +
+                '<div class="pl-5"><span class="tok-prop">font-weight</span>: <span class="text-[#b5cea8]">700</span>;</div>' +
+                '<div class="pl-5"><span class="tok-prop">line-height</span>: <span class="text-[#b5cea8]">1.2</span>;</div>' +
+                '<div class="pl-5"><span class="tok-prop">letter-spacing</span>: <span class="text-[#b5cea8]">-2px</span>;</div>' +
+                '<div class="pl-5"><span class="tok-prop">color</span>: <span class="vscode-swatch-sm" style="background:#212529;"></span><span class="tok-val">#212529</span>;</div>' +
+                '<div><span class="tok-brace">}</span></div>' +
+                '<div class="mt-3 text-zinc-500">/* CTA SECTION CLASS OVERRIDE (0, 1, 0) */</div>' +
+                '<div><span class="tok-sel">.cta-heading</span> <span class="tok-brace">{</span></div>' +
+                '<div class="pl-5"><span class="tok-prop">margin-bottom</span>: <span class="text-[#b5cea8]">3rem</span>;</div>' +
+                '<div id="editorOverrideLine" class="pl-5 flex items-center gap-2 py-0.5 rounded ' +
+                (overrideOn ? "bg-[#69da7c]/15 text-white" : "opacity-45 line-through") +
+                '">' +
+                '<span><span class="tok-prop">color</span>: <span class="vscode-swatch-sm" style="background:#ffffff;"></span><span class="tok-val">#ffffff</span>;</span>' +
+                '<span id="editorOverrideBadge" class="font-marker text-sm text-[#69da7c] ml-2">' +
+                (overrideOn ? "&larr; ACTIVE!" : "&larr; DISABLED") +
+                "</span>" +
+                "</div>" +
+                '<div><span class="tok-brace">}</span></div>' +
+                "</div>" +
+                "</div>" +
+                '<button type="button" id="btnToggleCtaOverride" class="ctrl-btn w-full py-2.5 px-4 rounded-lg font-bold text-[15px] border-2 cursor-pointer ' +
+                (overrideOn
+                  ? "bg-[#69da7c] text-zinc-950 border-[#69da7c]"
+                  : "bg-[#f95252] text-white border-[#f95252]") +
+                '">' +
+                (overrideOn
+                  ? "Toggle .cta-heading { color: #ffffff } (Currently ON — White Wins)"
+                  : "Toggle .cta-heading { color: #ffffff } (Currently OFF — #212529 Wins)") +
+                "</button>" +
+                "</div>" +
+                // Right: Live Quill Preview + Simulated Chrome DevTools
+                '<div class="flex flex-col gap-[18px]">' +
+                // Live Quill Browser Preview (exact blue CTA card from 11:25-13:30)
+                '<div class="border-[3px] border-[#858e95] bg-white p-5 flex flex-col items-center justify-center h-[238px] relative">' +
+                '<span class="absolute top-2.5 left-3.5 font-code text-[11px] text-zinc-400">index.html &mdash; &lt;h2 class="cta-heading"&gt;Get started now&lt;/h2&gt;</span>' +
+                '<div class="w-[520px] rounded-[18px] bg-[#339af0] py-8 px-6 text-center shadow-md mt-3">' +
+                '<div id="ctaPreviewHeading" class="cta-live-heading text-[36px] font-bold tracking-[-1px] leading-[1.2] mb-4" style="color:' +
+                (overrideOn ? "#ffffff" : "#212529") +
+                ';">' +
+                "Get started now" +
+                "</div>" +
+                '<span class="inline-block px-5 py-2 rounded-lg bg-[#9775fa] text-white font-semibold text-[14px]">' +
+                "Get started" +
+                "</span>" +
+                "</div>" +
+                "</div>" +
+                // Simulated Chrome DevTools Styles Inspector (13:22-13:38 in transcript!)
+                '<div class="border-[3px] border-[#858e95] bg-[#202124] p-4 flex-1 flex flex-col justify-between">' +
+                '<div class="flex items-center justify-between border-b border-zinc-700 pb-1.5">' +
+                '<span class="font-code text-xs text-zinc-300 font-bold">Chrome DevTools &mdash; Styles (&lt;h2.cta-heading&gt;)</span>' +
+                '<span id="devtoolsWinnerBadge" class="font-marker text-lg ' +
+                (overrideOn ? "text-[#69da7c]" : "text-[#4ca9f6]") +
+                '">' +
+                (overrideOn
+                  ? "WINNER: .cta-heading (0, 1, 0)"
+                  : "WINNER: h2 global type (0, 0, 1)") +
+                "</span>" +
+                "</div>" +
+                '<div class="grid grid-cols-2 gap-3 font-code text-[13px] pt-1">' +
+                '<div id="devtoolsClassBox" class="rounded bg-zinc-900/90 p-2.5 border ' +
+                (overrideOn ? "border-[#69da7c]" : "border-zinc-700 opacity-55") +
+                '">' +
+                '<div class="flex justify-between text-zinc-400 text-[11px] mb-1"><span>.cta-heading</span><span>app.css:246</span></div>' +
+                '<div><span class="text-[#9cdcfe]">margin-bottom</span>: 3rem;</div>' +
+                '<div id="devtoolsClassProp">' +
+                (overrideOn
+                  ? '<span class="text-[#9cdcfe]">color</span>: <span class="vscode-swatch-sm" style="background:#ffffff;"></span>#ffffff;'
+                  : '<span class="text-zinc-500 italic">/* color property removed */</span>') +
+                "</div>" +
+                "</div>" +
+                '<div id="devtoolsTypeBox" class="rounded bg-zinc-900/90 p-2.5 border ' +
+                (!overrideOn ? "border-[#4ca9f6]" : "border-zinc-700") +
+                '">' +
+                '<div class="flex justify-between text-zinc-400 text-[11px] mb-1"><span>h1, h2, h3, <strong class="text-white">h2</strong>, h5</span><span>app.css:79</span></div>' +
+                '<div><span class="text-[#9cdcfe]">font-weight</span>: 700;</div>' +
+                "<div>" +
+                '<span id="devtoolsGlobalStrike" class="devtools-prop-strike ' +
+                (overrideOn ? "is-struck" : "text-white font-bold") +
+                '">' +
+                '<span class="text-[#9cdcfe]">color</span>: <span class="vscode-swatch-sm" style="background:#212529;"></span>#212529;' +
+                "</span>" +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                "</div>" +
+                "</div>"
+              : // Live Specificity Scoreboard Mode
+                '<div class="absolute left-[110px] right-[110px] top-[168px] bottom-[56px] flex flex-col gap-3">' +
+                '<form id="calcForm" class="flex items-center gap-2.5">' +
+                '<input id="calcInput" type="text" maxlength="240" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type any CSS selector (e.g. ul > li.active, #nav .link:hover)" ' +
+                'class="min-w-0 flex-1 px-4 py-2.5 rounded-lg bg-[#141414] border-2 border-[#858e95] focus:border-[#4ca9f6] outline-none font-code text-[16px] text-white" />' +
+                '<button type="submit" class="shrink-0 ctrl-btn px-5 py-2.5 rounded-lg bg-[#69da7c] text-zinc-950 font-bold text-[15px] border-2 border-[#69da7c] cursor-pointer whitespace-nowrap">' +
+                "+ Tally Selector" +
+                "</button>" +
+                '<button type="button" id="btnResetCalc" class="shrink-0 ctrl-btn hold-reset-btn px-3.5 py-2.5 rounded-lg bg-zinc-800 text-zinc-200 font-semibold text-[14px] border-2 border-zinc-700 cursor-pointer select-none whitespace-nowrap" title="Press and hold (or press Enter) to reset custom selectors">' +
+                '<span class="hold-fill" aria-hidden="true"></span>' +
+                '<span class="relative z-10">Hold to Reset</span>' +
+                "</button>" +
+                "</form>" +
+                '<div class="flex items-center justify-between gap-3 px-1">' +
+                '<span class="font-marker text-[23px] text-[#69da7c] truncate">&uarr; RANKED HIGHEST TO LOWEST (' +
+                countLabel.toUpperCase() +
+                ")</span>" +
+                '<span class="shrink-0 font-marker text-[23px] text-[#f95252]">ID &rarr; CLASS &amp; PSEUDO &rarr; TYPE (LOWER PRIORITY &rarr;)</span>' +
+                "</div>" +
+                '<div class="relative border-[3px] border-[#858e95] bg-[#1f1f1f] overflow-hidden">' +
+                '<div class="grid grid-cols-[minmax(0,1fr)_120px_170px_120px_54px] border-b-[3px] border-[#858e95] h-[44px] items-center text-white font-bold text-[16px] text-center bg-[#181818]">' +
+                '<div class="text-left pl-4">Selector</div><div>ID</div><div>Class &amp; Pseudo</div><div>Type</div><div></div>' +
+                "</div>" +
+                '<div id="scoreboardScrollBody" class="max-h-[268px] overflow-y-auto">' +
+                rowsHTML +
+                "</div>" +
+                "</div>" +
+                "</div>") +
+            "</div>"
+          );
+        }
+
+        // Clear any scheduled playback timers cleanly (Interruption Rule from user:choreograph)
+        function clearTimers() {
+          if (beatTimer) {
+            clearTimeout(beatTimer);
+            beatTimer = null;
+          }
+          if (mountRaf1 !== null) {
+            cancelAnimationFrame(mountRaf1);
+            mountRaf1 = null;
+          }
+          if (mountRaf2 !== null) {
+            cancelAnimationFrame(mountRaf2);
+            mountRaf2 = null;
+          }
+          if (activeHoldCancel !== null) {
+            activeHoldCancel();
+            activeHoldCancel = null;
+          }
+        }
+
+        function cacheSceneBeatNodes() {
+          cachedBeatNodes = Array.prototype.slice
+            .call(sceneMount.querySelectorAll("[data-beat]"))
+            .map(function (el) {
+              return {
+                el: el,
+                beat: parseInt(el.getAttribute("data-beat"), 10),
+              };
+            });
+        }
+
+        // Apply visibility classes up to state.beatIdx without recreating DOM nodes
+        function syncBeatDOM() {
+          const scene = SCENES[state.sceneIdx];
+          const maxBeat = scene.beats.length - 1;
+          if (state.beatIdx > maxBeat) state.beatIdx = maxBeat;
+          if (state.beatIdx < 0) state.beatIdx = 0;
+
+          for (let i = 0; i < cachedBeatNodes.length; i++) {
+            const item = cachedBeatNodes[i];
+            if (item.beat <= state.beatIdx) {
+              item.el.classList.add("is-shown");
+            } else {
+              item.el.classList.remove("is-shown");
+            }
+          }
+        }
+
+        // Schedule next automatic beat progression
+        function scheduleNextBeat() {
+          clearTimers();
+          if (!state.isPlaying) return;
+
+          const scene = SCENES[state.sceneIdx];
+          const maxBeat = scene.beats.length - 1;
+
+          if (state.beatIdx < maxBeat) {
+            // Brisk, rhythmic whiteboard cadence scaled by playback speed
+            const baseDelay = state.beatIdx === 0 ? 360 : 640;
+            const delay = Math.max(180, Math.round(baseDelay / state.speed));
+            beatTimer = setTimeout(function () {
+              state.beatIdx += 1;
+              syncBeatDOM();
+              scheduleNextBeat();
+            }, delay);
+          } else if (state.autoAdvance) {
+            const nextScene = (state.sceneIdx + 1) % SCENES.length;
+            const holdDelay = Math.max(600, Math.round(1700 / state.speed));
+            beatTimer = setTimeout(function () {
+              loadScene(nextScene, 0, true);
+            }, holdDelay);
+          } else {
+            state.isPlaying = false;
+            syncBeatDOM();
+          }
+        }
+
+        // Mount a scene and trigger Beat 0 entrance deterministically via double-rAF
+        function loadScene(sceneIdx, startBeat, autoPlay) {
+          clearTimers();
+          state.sceneIdx = (sceneIdx + SCENES.length) % SCENES.length;
+          state.beatIdx = typeof startBeat === "number" ? startBeat : 0;
+          state.isPlaying = Boolean(autoPlay);
+
+          sceneMount.innerHTML = buildSceneHTML(state.sceneIdx);
+          cacheSceneBeatNodes();
+          attachSceneInteractiveHandlers();
+
+          if (sceneMount.classList.contains("is-instant")) {
+            syncBeatDOM();
+            return;
+          }
+
+          mountRaf1 = requestAnimationFrame(function () {
+            mountRaf1 = null;
+            mountRaf2 = requestAnimationFrame(function () {
+              mountRaf2 = null;
+              syncBeatDOM();
+              if (state.isPlaying) scheduleNextBeat();
+            });
+          });
+        }
+
+        // Interactive handlers inside Scene 0 and Scene 8
+        function attachSceneInteractiveHandlers() {
+          sceneMount.querySelectorAll("[data-jump-scene]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const target = parseInt(btn.getAttribute("data-jump-scene"), 10);
+              loadScene(target, 0, true);
+            });
+          });
+
+          function updateLabInstant(focusInput) {
+            clearTimers();
+            state.isPlaying = false;
+            state.beatIdx = 1;
+            sceneMount.innerHTML = buildSceneHTML(8);
+            cacheSceneBeatNodes();
+            attachSceneInteractiveHandlers();
+            syncBeatDOM();
+            if (focusInput) {
+              const inp = document.getElementById("calcInput");
+              if (inp) inp.focus();
+            }
+          }
+
+          sceneMount.querySelectorAll("[data-lab-tab]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              state.quillTab = btn.getAttribute("data-lab-tab");
+              state.lastAddedSelectorIdx = -1;
+              updateLabInstant(state.quillTab === "calc");
+            });
+          });
+
+          const btnToggleCta = document.getElementById("btnToggleCtaOverride");
+          if (btnToggleCta) {
+            btnToggleCta.addEventListener("click", function () {
+              state.ctaOverrideEnabled = !state.ctaOverrideEnabled;
+              const on = state.ctaOverrideEnabled;
+
+              // Mutate live nodes in place so CSS transitions on color and ::after scaleX retarget smoothly mid-flight
+              const headingEl = document.getElementById("ctaPreviewHeading");
+              const strikeEl = document.getElementById("devtoolsGlobalStrike");
+              const winnerEl = document.getElementById("devtoolsWinnerBadge");
+              const classBox = document.getElementById("devtoolsClassBox");
+              const classProp = document.getElementById("devtoolsClassProp");
+              const typeBox = document.getElementById("devtoolsTypeBox");
+              const edLine = document.getElementById("editorOverrideLine");
+              const edBadge = document.getElementById("editorOverrideBadge");
+
+              if (headingEl && strikeEl) {
+                headingEl.style.color = on ? "#ffffff" : "#212529";
+                strikeEl.className =
+                  "devtools-prop-strike " + (on ? "is-struck" : "text-white font-bold");
+                btnToggleCta.className =
+                  "ctrl-btn w-full py-2.5 px-4 rounded-lg font-bold text-[15px] border-2 cursor-pointer " +
+                  (on
+                    ? "bg-[#69da7c] text-zinc-950 border-[#69da7c]"
+                    : "bg-[#f95252] text-white border-[#f95252]");
+                btnToggleCta.textContent = on
+                  ? "Toggle .cta-heading { color: #ffffff } (Currently ON — White Wins)"
+                  : "Toggle .cta-heading { color: #ffffff } (Currently OFF — #212529 Wins)";
+                if (winnerEl) {
+                  winnerEl.className =
+                    "font-marker text-lg " + (on ? "text-[#69da7c]" : "text-[#4ca9f6]");
+                  winnerEl.textContent = on
+                    ? "WINNER: .cta-heading (0, 1, 0)"
+                    : "WINNER: h2 global type (0, 0, 1)";
+                }
+                if (classBox)
+                  classBox.className =
+                    "rounded bg-zinc-900/90 p-2.5 border " +
+                    (on ? "border-[#69da7c]" : "border-zinc-700 opacity-55");
+                if (classProp) {
+                  classProp.innerHTML = on
+                    ? '<span class="text-[#9cdcfe]">color</span>: <span class="vscode-swatch-sm" style="background:#ffffff;"></span>#ffffff;'
+                    : '<span class="text-zinc-500 italic">/* color property removed */</span>';
+                }
+                if (typeBox)
+                  typeBox.className =
+                    "rounded bg-zinc-900/90 p-2.5 border " +
+                    (!on ? "border-[#4ca9f6]" : "border-zinc-700");
+                if (edLine)
+                  edLine.className =
+                    "pl-5 flex items-center gap-2 py-0.5 rounded " +
+                    (on ? "bg-[#69da7c]/15 text-white" : "opacity-45 line-through");
+                if (edBadge) edBadge.innerHTML = on ? "&larr; ACTIVE!" : "&larr; DISABLED";
+              } else {
+                updateLabInstant(false);
+              }
+            });
+          }
+
+          const calcForm = document.getElementById("calcForm");
+          const calcInput = document.getElementById("calcInput");
+          if (calcForm && calcInput) {
+            calcForm.addEventListener("submit", function (e) {
+              e.preventDefault();
+              const val = calcInput.value.trim();
+              if (!val) return;
+              state.customSelectors.push(val);
+              state.lastAddedSelectorIdx = state.customSelectors.length - 1;
+              updateLabInstant(true);
+            });
+          }
+
+          const btnResetCalc = document.getElementById("btnResetCalc");
+          if (btnResetCalc) {
+            let holdTimer = null;
+            let activePointerId = null;
+
+            function runReset() {
+              state.customSelectors = [
+                "#heading",
+                ".textbox .large",
+                "div div .large",
+                "div div h1",
+              ];
+              state.lastAddedSelectorIdx = -1;
+              updateLabInstant(false);
+            }
+
+            function cancelHold() {
+              activeHoldCancel = null;
+              if (holdTimer !== null) {
+                clearTimeout(holdTimer);
+                holdTimer = null;
+              }
+              activePointerId = null;
+              btnResetCalc.removeAttribute("data-holding");
+            }
+
+            btnResetCalc.addEventListener("pointerdown", function (e) {
+              if (activePointerId !== null || e.button !== 0) return;
+              activePointerId = e.pointerId;
+              activeHoldCancel = cancelHold;
+              btnResetCalc.setAttribute("data-holding", "true");
+              holdTimer = setTimeout(function () {
+                holdTimer = null;
+                activePointerId = null;
+                runReset();
+              }, 900);
+            });
+
+            btnResetCalc.addEventListener("pointerup", cancelHold);
+            btnResetCalc.addEventListener("pointerleave", cancelHold);
+            btnResetCalc.addEventListener("pointercancel", cancelHold);
+
+            // Keyboard activation bypasses hold animation (keyboard actions never wait on motion)
+            btnResetCalc.addEventListener("keydown", function (e) {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                cancelHold();
+                runReset();
+              }
+            });
+          }
+
+          sceneMount.querySelectorAll("[data-remove-sel]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const rIdx = parseInt(btn.getAttribute("data-remove-sel"), 10);
+              if (!isNaN(rIdx) && rIdx >= 0 && rIdx < state.customSelectors.length) {
+                state.customSelectors.splice(rIdx, 1);
+                state.lastAddedSelectorIdx = -1;
+                updateLabInstant(false);
+              }
+            });
+          });
+        }
+
+        // Sonner Principle #4: Pause timers invisibly when tab is backgrounded, resume on return
+        let pausedByHiddenTab = false;
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) {
+            if (state.isPlaying) {
+              pausedByHiddenTab = true;
+              clearTimers();
+            }
+          } else if (pausedByHiddenTab) {
+            pausedByHiddenTab = false;
+            if (state.isPlaying) {
+              scheduleNextBeat();
+            }
+          }
+        });
+
+        function runInstant(fn) {
+          sceneMount.classList.add("is-instant");
+          fn();
+          requestAnimationFrame(function () {
+            sceneMount.classList.remove("is-instant");
+          });
+        }
+
+        // Keyboard Shortcuts (Instant response, ignored while typing in inputs)
+        window.addEventListener("keydown", function (e) {
+          if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            const maxBeat = SCENES[state.sceneIdx].beats.length - 1;
+            if (!state.isPlaying && state.beatIdx >= maxBeat) {
+              loadScene(state.sceneIdx, 0, true);
+              return;
+            }
+            state.isPlaying = !state.isPlaying;
+            syncBeatDOM();
+            if (state.isPlaying) {
+              scheduleNextBeat();
+            } else {
+              clearTimers();
+            }
+          } else if (e.key === "ArrowRight" && e.shiftKey) {
+            e.preventDefault();
+            runInstant(function () {
+              loadScene(state.sceneIdx + 1, 0, false);
+            });
+          } else if (e.key === "ArrowLeft" && e.shiftKey) {
+            e.preventDefault();
+            runInstant(function () {
+              loadScene(state.sceneIdx - 1, 0, false);
+            });
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            runInstant(function () {
+              clearTimers();
+              state.isPlaying = false;
+              const maxBeat = SCENES[state.sceneIdx].beats.length - 1;
+              if (state.beatIdx < maxBeat) {
+                state.beatIdx += 1;
+                syncBeatDOM();
+              } else if (state.sceneIdx < SCENES.length - 1) {
+                loadScene(state.sceneIdx + 1, 0, false);
+              }
+            });
+          } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            runInstant(function () {
+              clearTimers();
+              state.isPlaying = false;
+              if (state.beatIdx > 0) {
+                state.beatIdx -= 1;
+                syncBeatDOM();
+              } else if (state.sceneIdx > 0) {
+                const prevIdx = state.sceneIdx - 1;
+                loadScene(prevIdx, SCENES[prevIdx].beats.length - 1, false);
+              }
+            });
+          } else if (e.key === "r" || e.key === "R") {
+            e.preventDefault();
+            loadScene(state.sceneIdx, 0, true);
+          }
+        });
+
+        loadScene(0, 0, true);
+      })();
+    </script>
+  </body>
+</html>

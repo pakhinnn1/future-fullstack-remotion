@@ -1,0 +1,145 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/inter/800.css";
+@import "@fontsource/inter/900.css";
+@import "@fontsource/caveat-brush/400.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/700.css";
+@import "@fontsource/balsamiq-sans/400.css";
+@import "@fontsource/balsamiq-sans/700.css";
+@import "tailwindcss";
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background-color: #111111;
+    color: #f3f4f6;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-marker {
+  font-family: "Caveat Brush", cursive;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  -webkit-text-stroke: 0.45px currentColor;
+}
+
+.font-hand {
+  font-family: "Balsamiq Sans", cursive, sans-serif;
+}
+
+.font-code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.hand-svg-layer {
+  filter: url(#marker-wobble);
+}
+
+.hand-title {
+  font-family: "Balsamiq Sans", cursive, sans-serif;
+  font-weight: 700;
+  fill: #4aa8f8;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.hand-sub {
+  font-family: "Balsamiq Sans", cursive, sans-serif;
+  font-weight: 700;
+  fill: #f89428;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.hand-label {
+  font-family: "Balsamiq Sans", cursive, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.tok-br {
+  color: #808080;
+}
+
+.tok-tag {
+  color: #569cd6;
+}
+
+.tok-attr {
+  color: #9cdcfe;
+}
+
+.tok-eq {
+  color: #d4d4d4;
+}
+
+.tok-str {
+  color: #ce9178;
+}
+
+.tok-txt {
+  color: #d4d4d4;
+}
+
+.tok-sel {
+  color: #d7ba7d;
+}
+
+.tok-brace {
+  color: #ffd700;
+}
+
+.tok-prop {
+  color: #9cdcfe;
+}
+
+.tok-val {
+  color: #ce9178;
+}
+
+.vscode-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.8px solid #ffffff;
+  vertical-align: -2px;
+  margin-right: 4px;
+  border-radius: 1px;
+}
+
+.vscode-swatch-sm {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.4px solid #ffffff;
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+
+.indent-guide {
+  display: inline-block;
+  border-left: 1.5px solid #404040;
+  height: 1.25em;
+  vertical-align: middle;
+  margin-right: 26px;
+  margin-left: 4px;
+}
+
+.indent-guide-sm {
+  display: inline-block;
+  border-left: 1.2px solid #404040;
+  height: 1.15em;
+  vertical-align: middle;
+  margin-right: 14px;
+  margin-left: 2px;
+}
