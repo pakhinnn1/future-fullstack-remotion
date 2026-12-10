@@ -1,5 +1,9 @@
 import { Composition } from "remotion";
 import { CSS_SPECIFICITY_TOTAL_FRAMES, CssSpecificityComposition } from "./lessons/css-specificity";
+import {
+  HOW_JS_WORKS_TOTAL_FRAMES,
+  HowJavaScriptWorksComposition,
+} from "./lessons/how-javascript-works";
 import { INTRO_TO_JS_TOTAL_FRAMES, IntroToJavaScriptComposition } from "./lessons/intro-to-js";
 import { ZEN_VIDEO } from "./zen/tokens";
 import type { LessonRegistration } from "./zen/types";
@@ -17,6 +21,14 @@ const LESSONS = [
     id: "IntroToJavaScript",
     component: IntroToJavaScriptComposition,
     durationInFrames: INTRO_TO_JS_TOTAL_FRAMES,
+    fps: ZEN_VIDEO.fps,
+    width: ZEN_VIDEO.width,
+    height: ZEN_VIDEO.height,
+  },
+  {
+    id: "HowJavaScriptWorks",
+    component: HowJavaScriptWorksComposition,
+    durationInFrames: HOW_JS_WORKS_TOTAL_FRAMES,
     fps: ZEN_VIDEO.fps,
     width: ZEN_VIDEO.width,
     height: ZEN_VIDEO.height,
