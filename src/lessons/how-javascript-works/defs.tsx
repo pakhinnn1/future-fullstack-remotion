@@ -101,14 +101,7 @@ function WorldleChromeDef() {
         strokeWidth={1.6}
         strokeLinecap="round"
       />
-      <text
-        x={128}
-        y={28}
-        fontSize={23}
-        fill="#5e3fe1"
-        {...HJW_TEXT_STYLES.hand}
-        letterSpacing={0.8}
-      >
+      <text x={128} y={28} fontSize={23} fill="#5e3fe1" {...HJW_TEXT_STYLES.hand}>
         WORLDLE
       </text>
       <rect

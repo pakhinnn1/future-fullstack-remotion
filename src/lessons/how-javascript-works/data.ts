@@ -139,17 +139,11 @@ export type HjwPopCueId = keyof typeof POP_CENTERS;
 export const TEXT_ANCHORS = {
   analogy: {
     scriptBracket: {
-      x1: 355.2,
-      x2: 448.7,
-      xm: 394.0,
       pathD:
         "M 355.2 182 L 355.2 170 L 448.7 170 L 448.7 182 M 394.0 170 C 394.0 156, 402.0 149, 410.0 147",
       labelX: 456.0,
     },
     engineBracket: {
-      x1: 693.5,
-      x2: 940.1,
-      xStem: 884.1,
       pathD:
         "M 693.5 182 L 693.5 170 L 940.1 170 L 940.1 182 M 884.1 170 C 888.1 157, 905.1 151, 923.1 150",
       labelX: 1012.1,
